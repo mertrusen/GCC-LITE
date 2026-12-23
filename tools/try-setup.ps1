@@ -61,7 +61,8 @@ function Wait-Until([scriptblock]$Condition, [int]$Seconds = 20) {
 
 # `Start-Process -Wait` would also wait for the program the setup starts.
 function Invoke-Quietly([string]$File, [string]$Arguments) {
-    $p = Start-Process $File $Arguments -PassThru
+    # It does not accept an empty text as arguments.
+    $p = if ($Arguments) { Start-Process $File $Arguments -PassThru } else { Start-Process $File -PassThru }
     $null = $p.Handle
     if (-not $p.WaitForExit(40000)) { return 'still running' }
     $p.ExitCode
@@ -155,10 +156,9 @@ Confirm-That 'it is the installed one' ((Get-Copies).Count -eq 1 -and (Get-Copie
 Confirm-Installed '--tray'
 
 Write-Host 'Open every page'
-$scale = 1
 $pages = 'home', 'system', 'fans', 'lighting', 'drives', 'memory', 'wifi', 'updates', 'settings'
 for ($i = 0; $i -lt $pages.Count; $i++) {
-    Send-Click $main (100 * $scale) ((104 + 44 * $i) * $scale)
+    Send-Click $main 100 (104 + 44 * $i)
     Start-Sleep -Milliseconds 2500
     $answers = Test-Answers $main
     Save-Picture $main ('{0:00}-{1}' -f ($i + 2), $pages[$i])
@@ -177,7 +177,7 @@ $used = $after.TotalProcessorTime.TotalMilliseconds - $cpu
 Confirm-That 'it is still running and calm' ($after.Id -eq $before.Id -and $used -lt 100) ('({0:0.0} MB of memory, {1:0} ms of processor time in 10 s)' -f ($after.WorkingSet64 / 1MB), $used)
 
 Write-Host 'Start it again: the same window comes back'
-$code = Invoke-Quietly $exe ''
+$code = Invoke-Quietly $exe
 Confirm-That 'the second copy has ended' ($code -eq 0) "($code)"
 Confirm-That 'the window is back' (Wait-Until { [Native]::IsWindowVisible($main) })
 Confirm-That 'one copy is running' ((Get-Copies).Count -eq 1)
