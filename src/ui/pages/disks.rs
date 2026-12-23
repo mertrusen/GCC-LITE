@@ -96,18 +96,17 @@ pub fn problem_text(problem: Problem) -> String {
 }
 
 fn kind_name(d: &Disk) -> String {
-    let kind = match d.kind {
-        Kind::Ssd => "SSD",
-        Kind::Hdd => t!("sabit disk", "hard disk"),
-        Kind::Unknown => t!("disk", "drive"),
+    let (kind, alone) = match d.kind {
+        Kind::Ssd => ("SSD", "SSD"),
+        Kind::Hdd => (t!("sabit disk", "hard disk"), t!("Sabit disk", "Hard disk")),
+        Kind::Unknown => (t!("disk", "drive"), t!("Disk", "Drive")),
     };
-    let bus = match d.bus {
-        Bus::Nvme => "NVMe ",
-        Bus::Sata => "SATA ",
-        Bus::Usb => "USB ",
-        Bus::Other => "",
-    };
-    format!("{bus}{kind}")
+    match d.bus {
+        Bus::Nvme => format!("NVMe {kind}"),
+        Bus::Sata => format!("SATA {kind}"),
+        Bus::Usb => format!("USB {kind}"),
+        Bus::Other => alone.into(),
+    }
 }
 
 pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
