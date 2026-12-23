@@ -182,7 +182,7 @@ The files are built on GitHub's servers from the source in this repository. This
 gh attestation verify GCC-LITE-Setup.exe --repo mertrusen/GCC-LITE
 ```
 
-If your antivirus program blocks a file, leave the protection on and report the false alarm to its vendor.
+They are not signed, so Windows SmartScreen may ask before it opens them for the first time. If your antivirus program blocks a file, leave the protection on and report the false alarm to its vendor.
 
 ## Safety
 
@@ -226,7 +226,7 @@ cargo +stable-x86_64-pc-windows-gnu build --release
 
 The program is then in `target\release\gcc-lite.exe`. Your own build is a new, unsigned program as well, so antivirus software may react to it.
 
-`cargo test` runs the tests. They use simulated chips and never touch your hardware.
+`cargo test` runs the tests. They use simulated chips and never touch your hardware. On GitHub's servers every change is also scanned with Microsoft Defender, and [a script](tools/try-setup.ps1) installs the program, opens every page, updates it and removes it again.
 
 | Folder | Contents |
 | --- | --- |

@@ -156,7 +156,7 @@ Dosyalar bu depodaki kaynaktan GitHub'ın sunucularında derlenir. İndirdiğin 
 gh attestation verify GCC-LITE-Setup.exe --repo mertrusen/GCC-LITE
 ```
 
-Antivirüsün bir dosyayı engellerse korumayı kapatma, yanlış alarmı antivirüsün üreticisine bildir.
+Dosyalar imzasız olduğu için Windows SmartScreen ilk açılışta soru sorabilir. Antivirüsün bir dosyayı engellerse korumayı kapatma, yanlış alarmı antivirüsün üreticisine bildir.
 
 ## Güvenlik önlemleri
 
@@ -200,7 +200,7 @@ cargo +stable-x86_64-pc-windows-gnu build --release
 
 Program `target\release\gcc-lite.exe` olarak çıkar. Kendi derlemen de yeni ve imzasız bir program olduğu için antivirüsün tepki verebilir.
 
-Testleri `cargo test` çalıştırır. Testler sahte çipler kullanır, donanımına dokunmaz.
+Testleri `cargo test` çalıştırır. Testler sahte çipler kullanır, donanımına dokunmaz. GitHub'ın sunucularında her değişiklik ayrıca Microsoft Defender ile taranır; [bir betik](tools/try-setup.ps1) programı kurar, bütün sayfalarını açar, günceller ve yeniden kaldırır.
 
 ## Lisans
 
