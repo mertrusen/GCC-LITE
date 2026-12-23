@@ -16,7 +16,9 @@ using System;
 using System.Runtime.InteropServices;
 public static class Native {
     public struct Rect { public int Left, Top, Right, Bottom; }
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string name, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string name, string title);
+    // PowerShell would turn the missing title into an empty one.
+    public static IntPtr Find(string name) { return FindWindow(name, null); }
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern uint RegisterWindowMessage(string name);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
@@ -68,8 +70,10 @@ function Invoke-Quietly([string]$File, [string]$Arguments) {
 function Get-Copies { @(Get-Process gcc-lite -ErrorAction SilentlyContinue) }
 
 function Get-Window([string]$Class, [int]$Seconds = 20) {
-    $null = Wait-Until { [Native]::IsWindowVisible([Native]::FindWindow($Class, $null)) } $Seconds
-    [Native]::FindWindow($Class, $null)
+    $null = Wait-Until { [Native]::IsWindowVisible([Native]::Find($Class)) } $Seconds
+    $window = [Native]::Find($Class)
+    if ($window -eq [IntPtr]::Zero) { throw "There is no window of the class $Class." }
+    $window
 }
 
 function Send-Click([IntPtr]$Window, [int]$X, [int]$Y) {
@@ -188,12 +192,12 @@ Confirm-Installed '--tray'
 
 Write-Host 'Start it the way Windows does'
 $quit = [Native]::RegisterWindowMessage('GccLite.Quit')
-$null = [Native]::PostMessage([Native]::FindWindow('GccLite.Window', $null), $quit, [IntPtr]::Zero, [IntPtr]::Zero)
+$null = [Native]::PostMessage([Native]::Find('GccLite.Window'), $quit, [IntPtr]::Zero, [IntPtr]::Zero)
 Confirm-That 'the program has ended' (Wait-Until { (Get-Copies).Count -eq 0 })
 Start-ScheduledTask 'GCC LITE'
-Confirm-That 'the task starts it' (Wait-Until { [Native]::FindWindow('GccLite.Window', $null) -ne [IntPtr]::Zero })
+Confirm-That 'the task starts it' (Wait-Until { [Native]::Find('GccLite.Window') -ne [IntPtr]::Zero })
 Start-Sleep -Seconds 2
-Confirm-That 'without a window' (-not [Native]::IsWindowVisible([Native]::FindWindow('GccLite.Window', $null)))
+Confirm-That 'without a window' (-not [Native]::IsWindowVisible([Native]::Find('GccLite.Window')))
 
 Write-Host 'Remove it with the window Windows opens'
 $command = (Get-ItemProperty $entry).UninstallString
