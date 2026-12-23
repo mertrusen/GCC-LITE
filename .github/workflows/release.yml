@@ -53,6 +53,8 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
 
       - run: tools/scan.ps1 dist/GCC-LITE-Setup.exe
+      - run: tools/try-setup.ps1 dist/GCC-LITE-Setup.exe setup-pictures
+        shell: powershell
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

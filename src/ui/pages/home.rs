@@ -280,7 +280,12 @@ fn light_card(app: &mut App, ui: &mut Ui, r: Rect) {
     if ui.button(side, id("light summary", 0), icon::LIGHT, label, Look::Normal) {
         app.go(Page::Lights);
     }
-    ui.text(line, t!("Yönetici izni gerekmez.", "No administrator rights needed."), Font::Body, p.dim);
+    let about = if app.elevated {
+        t!("Renkler ve efektler", "Colors and effects")
+    } else {
+        t!("Yönetici izni gerekmez.", "No administrator rights needed.")
+    };
+    ui.text(line, about, Font::Body, p.dim);
 }
 
 fn volt_card(app: &App, ui: &mut Ui, r: Rect) {

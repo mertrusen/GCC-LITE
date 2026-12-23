@@ -33,6 +33,8 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
     let has = |name: &str| args.iter().any(|a| a == name);
     let cfg = Config::load();
+    // Windows does not let anybody delete the folder a program runs in.
+    let _ = std::env::set_current_dir(win::system_dir());
     log_crashes(cfg.dir().join("crash.log"));
     lang::set(cfg.lang);
 

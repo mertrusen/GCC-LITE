@@ -8,7 +8,7 @@ use crate::hw::board::Board;
 /// others.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Report {
-    /// `None` when this is not a GIGABYTE board.
+    /// `None` when there was nothing to compare, as on a board of another brand.
     pub bios: Result<Option<bios::Finding>, NetError>,
     pub drivers: Result<Vec<drivers::Item>, NetError>,
     /// Newer release of this program.
@@ -53,8 +53,7 @@ impl Report {
     pub fn all_current(&self) -> bool {
         let bios = match &self.bios {
             Ok(Some(f)) => f.verdict == bios::Verdict::Current,
-            Ok(None) => true,
-            Err(_) => false,
+            Ok(None) | Err(_) => false,
         };
         bios && self.drivers.is_ok() && self.app.is_ok() && self.newer() == 0
     }
@@ -86,6 +85,7 @@ mod tests {
         assert!(ok.all_current() && ok.newer() == 0 && ok.signature().is_empty());
         for r in [
             Report { bios: Err(NetError::BadData), ..ok.clone() },
+            Report { bios: Ok(None), ..ok.clone() },
             Report { bios: Ok(Some(finding(Verdict::Unknown(Why::NotListed)))), ..ok.clone() },
             Report { bios: Ok(Some(finding(Verdict::ListCurrent))), ..ok.clone() },
             Report { bios: Ok(Some(finding(Verdict::Newer))), ..ok.clone() },

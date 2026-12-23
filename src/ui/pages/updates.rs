@@ -55,6 +55,10 @@ impl View {
         if r.all_current() {
             return (t!("Her şey güncel.", "Everything is up to date.").into(), p.dim);
         }
+        if r.bios == Ok(None) {
+            let text = t!("Denetim yalnızca GIGABYTE kartlar için.", "Updates are for GIGABYTE boards only.");
+            return (text.into(), p.dim);
+        }
         let text = if r.bios.is_err() || r.drivers.is_err() || r.app.is_err() {
             t!("Son denetim tamamlanamadı.", "The last check could not be completed.")
         } else {
@@ -429,6 +433,26 @@ fn describe(ui: &mut Ui, mut c: Rect, mark: &str, name: &str, line: &str, ink: u
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_board_that_was_not_checked_is_not_up_to_date() {
+        let summary = |bios| {
+            let report = Report { bios, drivers: Ok(vec![]), app: Ok(None) };
+            View { running: false, report: Some(report) }.summary(&super::super::super::theme::DARK).0
+        };
+        let current = t!("Her şey güncel.", "Everything is up to date.");
+        assert!(summary(Ok(None)).contains("GIGABYTE"));
+        assert_ne!(summary(Err(NetError::BadData)), current);
+        let v = |n: &str| Version { name: n.into(), date: None };
+        let f = Finding {
+            installed: v("F13"),
+            latest: Some(v("F13")),
+            verdict: Verdict::Current,
+            file: None,
+            unlisted: false,
+        };
+        assert_eq!(summary(Ok(Some(f))), current);
+    }
 
     #[test]
     fn the_official_page_only_carries_the_model() {

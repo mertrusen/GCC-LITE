@@ -5,9 +5,10 @@
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
+use std::time::Duration;
 use std::{fs, io};
 
-use windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED;
+use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_SHARING_VIOLATION};
 use windows_sys::Win32::System::Com::{CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
 use windows_sys::core::{GUID, HRESULT, PCWSTR};
 
@@ -111,7 +112,7 @@ pub fn install(o: &Options, mut cfg: Config) -> io::Result<()> {
         cfg.gcc_off = true;
         cfg.save()?;
     }
-    std::process::Command::new(exe()).current_dir(folder()).spawn()?;
+    std::process::Command::new(exe()).spawn()?;
     Ok(())
 }
 
@@ -191,7 +192,7 @@ pub fn remove(cfg: &Config, settings: bool) -> io::Result<()> {
         // The program that is being removed is this one.
         set_aside(&exe)?;
     }
-    let _ = fs::remove_dir(folder());
+    remove_folder(&folder());
     if settings {
         cfg.delete();
     }
@@ -203,6 +204,17 @@ fn remove_file(path: &Path) -> io::Result<()> {
     match fs::remove_file(path) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
         _ => Ok(()),
+    }
+}
+
+/// Deletes an empty folder. A program that is just ending can hold it for a moment.
+fn remove_folder(dir: &Path) {
+    for _ in 0..20 {
+        let in_use = |e: &io::Error| e.raw_os_error() == Some(ERROR_SHARING_VIOLATION as i32);
+        if !fs::remove_dir(dir).is_err_and(|e| in_use(&e)) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 
@@ -337,6 +349,32 @@ mod tests {
         let name: Vec<u8> = "Hedef ğ.exe".encode_utf16().flat_map(u16::to_le_bytes).collect();
         assert!(b.windows(name.len()).any(|w| w == name));
         assert!(shortcut(&dir.join("no such folder").join("a.lnk"), &target).is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_folder_in_use_is_deleted_a_moment_later() {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_READ, FILE_SHARE_WRITE};
+        let dir = std::env::temp_dir().join(format!("gcc-lite-folder-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        // The way a program holds the folder it runs in
+        let mut open = fs::OpenOptions::new();
+        open.read(true).share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE).custom_flags(FILE_FLAG_BACKUP_SEMANTICS);
+        let held = open.open(&dir).unwrap();
+        assert_eq!(fs::remove_dir(&dir).unwrap_err().raw_os_error(), Some(ERROR_SHARING_VIOLATION as i32));
+        let end = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            drop(held);
+        });
+        remove_folder(&dir);
+        end.join().unwrap();
+        assert!(!dir.exists());
+        // Files of somebody else stay.
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("mine.txt"), b"x").unwrap();
+        remove_folder(&dir);
+        assert!(dir.join("mine.txt").exists());
         fs::remove_dir_all(dir).unwrap();
     }
 

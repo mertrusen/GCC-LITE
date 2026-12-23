@@ -452,7 +452,7 @@ fn roaming_path() -> PathBuf {
 fn given_path() -> Option<PathBuf> {
     let mut args = env::args_os().skip(1);
     args.find(|a| a == "--config")?;
-    args.next().map(PathBuf::from)
+    std::path::absolute(args.next()?).ok()
 }
 
 #[cfg(test)]

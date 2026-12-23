@@ -283,11 +283,25 @@ fn summary(ui: &mut Ui, r: Rect, d: &Disk) {
     ];
     let facts: Vec<(&str, String)> = facts.into_iter().filter_map(|(n, v)| Some((n, v?))).collect();
     let mut line = rect(b.x, r.bottom() - 62.0, b.w, 46.0);
-    for (name, value) in facts {
-        let w = ui.c.measure(&value, Font::Title).max(ui.c.measure(name, Font::Small)) + 28.0;
-        let c = line.left(w.max(88.0));
-        ui.text(rect(c.x, c.y, c.w - 8.0, 18.0), name, Font::Small, p.dim);
-        ui.text(rect(c.x, c.y + 18.0, c.w - 8.0, 26.0), &value, Font::Title, p.text);
+    let widths = |font| -> Vec<f32> {
+        let wide = |(name, value): &(&str, String)| ui.c.measure(value, font).max(ui.c.measure(name, Font::Small));
+        facts.iter().map(wide).collect()
+    };
+    let (mut font, mut gap, mut least) = (Font::Title, 28.0, 88.0f32);
+    let mut wide = widths(font);
+    // In a small window they are smaller and closer together.
+    if wide.iter().map(|w| least.max(w + gap)).sum::<f32>() - gap > line.w {
+        (font, gap, least) = (Font::Strong, 14.0, 0.0);
+        wide = widths(font);
+    }
+    for ((name, value), w) in facts.iter().zip(wide) {
+        // Better none than half of one.
+        if w > line.w {
+            break;
+        }
+        let c = line.left(least.max(w + gap));
+        ui.text(rect(c.x, c.y, w + 2.0, 18.0), name, Font::Small, p.dim);
+        ui.text(rect(c.x, c.y + 18.0, w + 2.0, 26.0), value, font, p.text);
     }
 }
 
