@@ -1,9 +1,9 @@
-//! Overview: temperatures, fans, profiles, news in short.
+//! The first page: temperatures, fans, profiles, news in short.
 
 use super::super::gfx::{Font, Rect, rect};
 use super::super::kit::{Look, Ui, icon, id};
-use super::super::{Action, App, Page};
-use super::{hardware_gate, header, system};
+use super::super::{App, Page};
+use super::{hardware_gate, header};
 use crate::disk::Verdict;
 use crate::hw::board::TEMPS;
 use crate::hw::curve::{Preset, to_percent};
@@ -23,29 +23,13 @@ pub fn preset_name(p: Preset) -> &'static str {
     }
 }
 
-/// Place of the two tabs next to the title
-const TABS: f32 = 212.0;
-
 pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
-    let tabs = rect(r.right() - TABS, r.y + 4.0, TABS, 36.0);
-    let names = [t!("Genel", "Overview"), t!("Sistem", "System")];
-    if let Some(n) = ui.segment(tabs, "home tab", &names, Some(app.cfg.system_tab.into())) {
-        app.cfg.system_tab = n == 1;
-        app.act(Action::Save);
-    }
-    let head = rect(r.x, r.y, (r.w - TABS - 16.0).max(0.0), r.h);
-    let below = |b: Rect| rect(r.x, b.y, r.w, b.h);
-    if app.cfg.system_tab {
-        let b = header(ui, head, t!("Sistem", "System"), &app.summary());
-        system::draw(app, ui, below(b));
-        return;
-    }
     let title =
         if app.board.model.is_empty() { t!("Anakart", "Motherboard").to_string() } else { app.board.model.clone() };
     let bios = format!("BIOS {}", app.board.bios);
     let parts = [app.cpu.as_str(), app.hw.chips.as_str(), bios.as_str()];
     let sub = parts.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("  ·  ");
-    let mut r = below(header(ui, head, &title, &sub));
+    let mut r = header(ui, r, &title, &sub);
 
     if hardware_gate(app, ui, &mut r) {
         r.gap(14.0);

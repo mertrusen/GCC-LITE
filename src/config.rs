@@ -70,8 +70,6 @@ pub struct Config {
     pub disk_alert: String,
     /// The hint about the tray was shown
     pub tray_hint: bool,
-    /// The home page shows its second tab
-    pub system_tab: bool,
     /// The board these fan settings were made on
     pub board: String,
     /// The BIOS version the `original` registers belong to
@@ -100,7 +98,6 @@ impl Config {
             notified: String::new(),
             disk_alert: String::new(),
             tray_hint: false,
-            system_tab: false,
             board: String::new(),
             bios: String::new(),
             fans: Default::default(),
@@ -267,7 +264,6 @@ impl Config {
             ("app", "last_check") => self.last_check = value.parse().unwrap_or(0),
             ("app", "notified") => self.notified = value.chars().take(400).collect(),
             ("app", "tray_hint") => self.tray_hint = on,
-            ("app", "system_tab") => self.system_tab = on,
             ("app", "board") => self.board = value.chars().take(80).collect(),
             ("app", "profile") => self.profile = value.parse().unwrap_or(0),
             ("app", "bios") => self.bios = value.chars().take(40).collect(),
@@ -354,7 +350,6 @@ impl Config {
         line(&mut s, "notified", &self.notified);
         line(&mut s, "disk_alert", &self.disk_alert);
         line(&mut s, "tray_hint", flag(self.tray_hint));
-        line(&mut s, "system_tab", flag(self.system_tab));
         line(&mut s, "board", &self.board);
         line(&mut s, "bios", &self.bios);
         line(&mut s, "profile", &self.profile.to_string());

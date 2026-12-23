@@ -19,7 +19,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/en/system-light.png">
-    <img src="docs/en/system-dark.png" alt="The System tab with load and temperature of the processor, graphics card, memory and SSD">
+    <img src="docs/en/system-dark.png" alt="The System page with load and temperature of the processor, graphics card, memory and SSD">
   </picture>
 </p>
 
@@ -38,6 +38,16 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 <table>
 <tr>
 <td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/home-light.png"><img src="docs/en/home-dark.png" alt="Home page with temperatures, fans, profiles and voltages"></picture>
+
+### Home
+
+- Temperatures, fan speeds and voltages of the board on one page.
+- Switch the profile of all fans with one click.
+- New versions, health of the drives and memory in short.
+
+</td>
+<td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/en/fans-light.png"><img src="docs/en/fans-dark.png" alt="Fans page with a fan curve"></picture>
 
 ### Fans
@@ -49,6 +59,8 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 - **Restore original** puts the old settings of the chip back.
 
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/en/lighting-light.png"><img src="docs/en/lighting-dark.png" alt="Lighting page with effects and a color picker"></picture>
 
@@ -59,9 +71,7 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 - The controller on the board plays the effects. Nothing has to run in the background.
 
 </td>
-</tr>
-<tr>
-<td valign="top">
+<td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/en/updates-light.png"><img src="docs/en/updates-dark.png" alt="Updates page with the installed and the published BIOS version"></picture>
 
 ### Updates
@@ -72,7 +82,9 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 - Links open in your browser. The program never downloads or installs anything itself.
 
 </td>
-<td valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/en/drives-light.png"><img src="docs/en/drives-dark.png" alt="Drives page with health and SMART records"></picture>
 
 ### Drives
@@ -82,19 +94,7 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 - Only reads; nothing is written to the drives.
 
 </td>
-</tr>
-<tr>
-<td valign="top">
-<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/latency-light.png"><img src="docs/en/latency-dark.png" alt="WiFi latency test with one line for the router and one for the internet"></picture>
-
-### WiFi
-
-- The latency test shows whether lag comes from the WiFi or from the internet.
-- The compass measures the signal while you turn the antenna and names the best direction.
-- The gaming mode keeps the adapter from looking for other networks while you play.
-
-</td>
-<td valign="top">
+<td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/en/memory-light.png"><img src="docs/en/memory-dark.png" alt="Memory page with the modules and the programs that use the most"></picture>
 
 ### Memory
@@ -102,6 +102,26 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 - The module in every slot with its speed and voltage.
 - The programs that use the most memory.
 - A hint when the memory runs in one channel, or slower than it could.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/latency-light.png"><img src="docs/en/latency-dark.png" alt="WiFi latency test with one line for the router and one for the internet"></picture>
+
+### WiFi latency
+
+- Shows whether lag comes from the WiFi or from the internet.
+- The gaming mode keeps the adapter from looking for other networks while you play.
+
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/compass-light.png"><img src="docs/en/compass-dark.png" alt="WiFi compass with the signal in four directions"></picture>
+
+### WiFi compass
+
+- Measures the signal while you turn the antenna, and names the best direction.
+- Network, channel, link speed and a live graph of the signal.
 
 </td>
 </tr>

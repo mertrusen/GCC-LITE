@@ -9,7 +9,7 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
-<p align="center"><img src="docs/tr/system-dark.png" alt="İşlemci, ekran kartı, bellek ve SSD'nin kullanımını ve sıcaklığını gösteren Sistem sekmesi"></p>
+<p align="center"><img src="docs/tr/system-dark.png" alt="İşlemci, ekran kartı, bellek ve SSD'nin kullanımını ve sıcaklığını gösteren Sistem sayfası"></p>
 
 GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış tek bir küçük programla yapar. Bağımsız bir projedir, GIGABYTE ile bağlantısı yoktur.
 
@@ -26,6 +26,16 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 <table>
 <tr>
 <td width="50%" valign="top">
+<img src="docs/tr/home-dark.png" alt="Sıcaklıklar, fanlar, profiller ve voltajlarla Ana sayfa">
+
+### Ana sayfa
+
+- Kartın sıcaklıkları, fan devirleri ve voltajları tek sayfada.
+- Bütün fanların profilini tek tıkla değiştir.
+- Yeni sürümler, disklerin sağlığı ve bellek kısaca.
+
+</td>
+<td width="50%" valign="top">
 <img src="docs/tr/fans-dark.png" alt="Fan eğrisiyle Fanlar sayfası">
 
 ### Fanlar
@@ -37,6 +47,8 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 - **İlk ayara dön**, çipin eski ayarını geri yükler.
 
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
 <img src="docs/tr/lighting-dark.png" alt="Efektler ve renk seçiciyle Işıklar sayfası">
 
@@ -47,9 +59,7 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 - Efektleri karttaki denetleyici oynatır. Arka planda bir şey çalışmak zorunda değildir.
 
 </td>
-</tr>
-<tr>
-<td valign="top">
+<td width="50%" valign="top">
 <img src="docs/tr/updates-dark.png" alt="Kurulu ve yayımlanmış BIOS sürümüyle Güncellemeler sayfası">
 
 ### Güncellemeler
@@ -60,7 +70,9 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 - Bağlantılar tarayıcında açılır. Program kendisi hiçbir şey indirip kurmaz.
 
 </td>
-<td valign="top">
+</tr>
+<tr>
+<td width="50%" valign="top">
 <img src="docs/tr/drives-dark.png" alt="Sağlık ve SMART kayıtlarıyla Diskler sayfası">
 
 ### Diskler
@@ -70,19 +82,7 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 - Yalnızca okur, disklere hiçbir şey yazmaz.
 
 </td>
-</tr>
-<tr>
-<td valign="top">
-<img src="docs/tr/latency-dark.png" alt="Modem ve internet için birer çizgiyle WiFi gecikme ölçümü">
-
-### WiFi
-
-- Gecikme ölçümü, takılmanın WiFi'den mi internetten mi geldiğini gösterir.
-- Pusula, sen anteni çevirirken sinyali ölçer ve en iyi yönü söyler.
-- Oyun modu, oynarken bağdaştırıcının başka ağları aramasını engeller.
-
-</td>
-<td valign="top">
+<td width="50%" valign="top">
 <img src="docs/tr/memory-dark.png" alt="Modüller ve en çok bellek kullanan programlarla Bellek sayfası">
 
 ### Bellek
@@ -90,6 +90,26 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 - Her yuvadaki modül, hızı ve voltajı.
 - En çok bellek kullanan programlar.
 - Bellek tek kanalda ya da olabileceğinden yavaş çalışıyorsa bunu söyler.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/tr/latency-dark.png" alt="Modem ve internet için birer çizgiyle WiFi gecikme ölçümü">
+
+### WiFi gecikmesi
+
+- Takılmanın WiFi'den mi internetten mi geldiğini gösterir.
+- Oyun modu, oynarken bağdaştırıcının başka ağları aramasını engeller.
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/tr/compass-dark.png" alt="Dört yöndeki sinyalle WiFi pusulası">
+
+### WiFi pusulası
+
+- Sen anteni çevirirken sinyali ölçer ve en iyi yönü söyler.
+- Ağ, kanal, bağlantı hızı ve sinyalin canlı grafiği.
 
 </td>
 </tr>

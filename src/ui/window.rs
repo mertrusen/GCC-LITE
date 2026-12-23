@@ -98,7 +98,7 @@ struct Win {
     /// When the drives were last read
     disks_at: u64,
     load: Shared<Load>,
-    /// Runs while the system tab is open, with what it was asked for
+    /// Runs while the system page is open, with what it was asked for
     watch: Option<(Watch, Choice)>,
     jobs: VecDeque<Job>,
     visible: bool,
@@ -505,19 +505,20 @@ impl Win {
             self.redraw();
         }
         self.set_timer(T_WIFI, wifi::EVERY_MS, wifi_on);
-        // The home page shows both in short.
-        let memory_on = on(Page::Memory) || on(Page::Home);
+        // These two pages show both in short.
+        let brief = on(Page::Home) || on(Page::System);
+        let memory_on = on(Page::Memory) || brief;
         if memory_on && self.timers & (1 << T_MEMORY) == 0 {
             self.app.memory.sample();
             self.redraw();
         }
         self.set_timer(T_MEMORY, memory::EVERY_MS, memory_on);
-        let disks_on = on(Page::Disks) || on(Page::Home);
+        let disks_on = on(Page::Disks) || brief;
         if disks_on && self.timers & (1 << T_DISKS) == 0 && self.disks_older_than(5000) {
             self.read_disks();
         }
         self.set_timer(T_DISKS, 5000, disks_on);
-        self.watch_system(on(Page::Home) && self.app.cfg.system_tab);
+        self.watch_system(on(Page::System));
         self.set_timer(T_ANIM, 40, anim);
         self.set_timer(T_TOAST, 250, toast);
         self.set_timer(T_BOOST, 250, boost);
@@ -541,7 +542,7 @@ impl Win {
                 self.app.memory.sample();
                 self.redraw();
             }
-            // On the home page only the state counts, and that changes slowly.
+            // Elsewhere only the state counts, and that changes slowly.
             T_DISKS if self.app.page == Page::Disks || self.disks_older_than(30_000) => self.read_disks(),
             T_GAME => {
                 self.game_mode();
@@ -816,9 +817,9 @@ impl Win {
         self.redraw();
     }
 
-    // ------------------------------------------------------------ system tab
+    // ------------------------------------------------------------ system page
 
-    /// Measures only while the tab is open.
+    /// Measures only while the page is open.
     fn watch_system(&mut self, on: bool) {
         if !on {
             if self.watch.take().is_some() {
@@ -863,7 +864,7 @@ impl Win {
 
     fn load_done(&mut self) {
         let Some(load) = self.load.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
-        // The last one may arrive after the tab was closed.
+        // The last one may arrive after the page was closed.
         if self.watch.is_some() {
             self.app.now = win::tick();
             self.app.measured(load);

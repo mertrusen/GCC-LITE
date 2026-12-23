@@ -2,7 +2,7 @@
 
 use std::collections::VecDeque;
 
-use super::super::gfx::{Font, Rect, lerp, rect};
+use super::super::gfx::{Font, Rect, lerp, new_icons, rect};
 use super::super::kit::{Input, Look, Memory, Ui, icon, id};
 use super::super::theme::Palette;
 use super::super::{Action, App};
@@ -240,6 +240,7 @@ fn cards(mut r: Rect) -> [Rect; 4] {
 }
 
 pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
+    let r = super::header(ui, r, t!("Sistem", "System"), &app.summary());
     app.system.body = r;
     for (part, c) in cards(r).into_iter().enumerate() {
         card(app, ui, c, part);
@@ -282,10 +283,11 @@ fn card(app: &mut App, ui: &mut Ui, r: Rect, part: usize) {
 /// Name of the part, what it is, and buttons where there are several.
 fn title(app: &mut App, ui: &mut Ui, head: &mut Rect, part: usize, ink: u32) {
     let p = ui.p;
+    let (cpu, ram) = if new_icons() { (icon::CPU, icon::RAM) } else { (icon::CHIP, icon::CARD) };
     let (mark, name) = match part {
-        CPU => (icon::CPU, t!("İşlemci", "Processor")),
+        CPU => (cpu, t!("İşlemci", "Processor")),
         GPU => (icon::SCREEN, t!("Ekran kartı", "Graphics card")),
-        RAM => (icon::RAM, "RAM"),
+        RAM => (ram, "RAM"),
         _ => {
             let name = match app.system.drive(&app.disks).map(|d| d.kind) {
                 Some(Kind::Hdd) => "HDD",
@@ -586,6 +588,7 @@ fn strip(app: &mut App, ui: &mut Ui, r: Rect) {
 
 #[cfg(test)]
 pub mod tests {
+    use super::super::super::Page;
     use super::super::super::shots::{demo, render};
     use super::super::super::theme::{DARK, LIGHT};
     use super::*;
@@ -657,7 +660,7 @@ pub mod tests {
     fn easing_draws_the_same_as_a_whole_frame() {
         for (w, h, scale) in [(1060, 700, 1.0), (1000, 660, 1.0), (1590, 1050, 1.5), (1900, 1000, 1.0)] {
             let mut a = demo();
-            a.cfg.system_tab = true;
+            a.page = Page::System;
             fill(&mut a);
             let load = Load { cpu: Some(97.0), disk_temp: Some(71), ..a.system.load.clone().unwrap() };
             a.now += 1000 - EASE;

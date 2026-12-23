@@ -296,18 +296,18 @@ fn pictures() {
                 render(&mut a, w, h, 1.0);
                 save(a.canvas.as_mut().unwrap(), &dir, &format!("{name}-{tag}-{l}"));
             };
-            shot("overview", &|_| {});
+            shot("home", &|_| {});
             shot("system", &|a| {
-                a.cfg.system_tab = true;
+                a.page = Page::System;
                 system::tests::fill(a);
             });
             shot("system-empty", &|a| {
-                a.cfg.system_tab = true;
+                a.page = Page::System;
                 a.elevated = false;
                 a.hw = State { status: Status::Failed(HwError::AccessDenied), ..State::default() };
             });
             shot("system-limited", &|a| {
-                a.cfg.system_tab = true;
+                a.page = Page::System;
                 a.hw = State { status: Status::Failed(HwError::AccessDenied), ..State::default() };
                 system::tests::fill(a);
                 (a.elevated, a.hw.module_temp) = (false, None);
@@ -355,7 +355,7 @@ fn pictures() {
                 a.page = Page::Settings;
                 a.start = Some(Installed { start: Start::Tray, stale: true });
             });
-            shot("overview-limited", &|a| {
+            shot("home-limited", &|a| {
                 a.elevated = false;
                 a.hw = State { status: Status::Failed(HwError::AccessDenied), ..State::default() };
             });
@@ -434,14 +434,14 @@ fn pictures() {
             for (kind, w, h, scale) in [("small", 1000, 660, 1.0), ("large", 1900, 1000, 1.0), ("dpi", 2120, 1400, 2.0)]
             {
                 let mut a = demo();
-                (a.cfg.theme, a.cfg.system_tab) = (theme, true);
+                (a.cfg.theme, a.page) = (theme, Page::System);
                 big_board(&mut a);
                 system::tests::fill(&mut a);
                 render(&mut a, w, h, scale);
                 save(a.canvas.as_mut().unwrap(), &dir, &format!("system-{kind}-{tag}-{l}"));
             }
             // A board it does not know, in the smallest window
-            for (name, page) in [("overview", Page::Home), ("fans", Page::Fans), ("lighting", Page::Lights)] {
+            for (name, page) in [("home", Page::Home), ("fans", Page::Fans), ("lighting", Page::Lights)] {
                 for (kind, change) in [("unknown", unknown_board as fn(&mut App)), ("large", big_board)] {
                     let mut a = demo();
                     a.cfg.theme = theme;
@@ -459,11 +459,10 @@ fn pictures() {
 #[test]
 #[ignore = "measures"]
 fn frame_time() {
-    for (page, tab) in std::iter::once((Page::Home, true)).chain(Page::ALL.map(|p| (p, false))) {
+    for page in Page::ALL {
         let mut a = demo();
         a.page = page;
-        a.cfg.system_tab = tab;
-        if tab {
+        if page == Page::System {
             system::tests::fill(&mut a);
         }
         render(&mut a, 1060, 700, 1.0);
@@ -472,8 +471,7 @@ fn frame_time() {
             a.frame(Input::default());
         }
         let full = t.elapsed().as_secs_f32() * 10.0;
-        // The preview of the lights draws only its strip, 25 times a second.
-        if tab {
+        if page == Page::System {
             let t = Instant::now();
             for i in 0..100 {
                 a.now = 60_000 + 4 * i;
@@ -481,6 +479,7 @@ fn frame_time() {
             }
             println!("gauges: {:.2} ms", t.elapsed().as_secs_f32() * 10.0);
         }
+        // The preview of the lights draws only its strip, 25 times a second.
         let area = a.lights.strip;
         a.canvas.as_mut().unwrap().set_base(Some(area));
         let t = Instant::now();
@@ -504,9 +503,9 @@ fn drawing_jobs() {
         println!("{name}: {:.1} µs", t.elapsed().as_secs_f64() * 2000.0);
     };
     let r = rect(100.0, 100.0, 200.0, 24.0);
-    time("yazı", &mut |c| c.text(r, "Kasa fanı 5 / pompa", Font::Body, 0xFFFFFF, gfx::Align::Left));
-    time("yazı ölçme", &mut |c| assert!(c.measure("Kasa fanı 5 / pompa", Font::Body) > 0.0));
-    time("paragraf ölçme", &mut |c| {
+    time("text", &mut |c| c.text(r, "Kasa fanı 5 / pompa", Font::Body, 0xFFFFFF, gfx::Align::Left));
+    time("measuring text", &mut |c| assert!(c.measure("Kasa fanı 5 / pompa", Font::Body) > 0.0));
+    time("measuring a paragraph", &mut |c| {
         assert!(
             c.paragraph_height(
                 300.0,
@@ -515,26 +514,23 @@ fn drawing_jobs() {
             ) > 0.0
         )
     });
-    time("temizleme", &mut |c| c.clear(0x101418));
-    time("kart 700x500", &mut |c| c.card(rect(200.0, 100.0, 700.0, 500.0), 10.0, 0x181C22, 0x2A3038));
-    time("simge", &mut |c| c.logo(36.0, 42.0, 18.0, 0xE9EEF3));
+    time("clearing", &mut |c| c.clear(0x101418));
+    time("card 700x500", &mut |c| c.card(rect(200.0, 100.0, 700.0, 500.0), 10.0, 0x181C22, 0x2A3038));
+    time("logo", &mut |c| c.logo(36.0, 42.0, 18.0, 0xE9EEF3));
 }
 
 /// Every page has to be drawable in every state and at every size of the window.
 fn draws_in_every_state(page: Page) {
     let states: [&dyn Fn(&mut App); 19] = [
-        // The second tab of the home page: measured, not yet, and with odd values
+        // The System page: measured, not yet, and with odd values
         &|a| {
-            a.cfg.system_tab = true;
             system::tests::fill(a);
         },
         &|a| {
-            a.cfg.system_tab = true;
             (a.disks, a.memory) = Default::default();
             a.hw = State { status: Status::Failed(HwError::AccessDenied), ..State::default() };
         },
         &|a| {
-            a.cfg.system_tab = true;
             big_board(a);
             a.disks.list =
                 Some((0..9).flat_map(|i| drives().into_iter().map(move |d| Disk { number: i, ..d })).collect());
@@ -735,11 +731,11 @@ fn survives_random_input(page: Page, seed: u32) {
         assert!(names.iter().all(|s| !s.trim().is_empty() && s.chars().count() <= NAME_MAX), "{names:?}");
         for (ch, d) in a.fans.draft.iter().enumerate() {
             let Some(FanCfg { curve, .. }) = d else { continue };
-            assert!(curve.is_sane(0), "kanal {ch}: {curve:?}");
+            assert!(curve.is_sane(0), "header {ch}: {curve:?}");
         }
     }
     if matches!(page, Page::Home | Page::Fans) {
-        assert!(applied > 0, "hiç fan ayarı uygulanmadı; sınama bir şey denemiyor");
+        assert!(applied > 0, "no fan setting was applied, so this tested nothing");
     }
 }
 
@@ -757,4 +753,4 @@ macro_rules! per_page {
         }
     };
 }
-per_page!(home Home fans Fans lights Lights disks Disks memory Memory wifi Wifi updates Updates settings Settings);
+per_page!(home Home system System fans Fans lights Lights disks Disks memory Memory wifi Wifi updates Updates settings Settings);

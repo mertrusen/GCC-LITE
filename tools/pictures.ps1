@@ -12,14 +12,14 @@ $docs = [IO.Path]::GetFullPath("$PSScriptRoot\..\docs")
 
 # Name in docs/ and name of the drawn page
 $pages = [ordered]@{
+    home     = 'home'
     system   = 'system-dpi'
-    overview = 'overview'
     fans     = 'fans-stop'
     lighting = 'lighting'
     drives   = 'drives'
     memory   = 'memory'
-    wifi     = 'wifi'
     latency  = 'wifi-latency'
+    compass  = 'wifi'
     updates  = 'updates'
 }
 

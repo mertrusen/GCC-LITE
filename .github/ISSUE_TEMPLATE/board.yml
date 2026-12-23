@@ -21,7 +21,7 @@ body:
     id: chips
     attributes:
       label: Chips
-      description: The Overview page shows them under the name of the board.
+      description: The Home page shows them under the name of the board.
       placeholder: IT8696E + IT87952E
   - type: checkboxes
     id: works

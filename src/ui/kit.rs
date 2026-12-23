@@ -35,6 +35,9 @@ pub mod icon {
     pub const FIND: &str = "\u{E721}";
     pub const DRIVE: &str = "\u{EDA2}";
     pub const CHIP: &str = "\u{E950}";
+    pub const PULSE: &str = "\u{E9D9}";
+    pub const CARD: &str = "\u{E7F1}";
+    /// These two are missing in Windows 10, see `gfx::new_icons`.
     pub const CPU: &str = "\u{EEA1}";
     pub const RAM: &str = "\u{EEA0}";
     pub const SCREEN: &str = "\u{E7F4}";

@@ -30,6 +30,7 @@ pub use pages::{disks, fans, lights, memory, system, updates, wifi};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Home,
+    System,
     Fans,
     Lights,
     Disks,
@@ -40,12 +41,22 @@ pub enum Page {
 }
 
 impl Page {
-    pub const ALL: [Page; 8] =
-        [Page::Home, Page::Fans, Page::Lights, Page::Disks, Page::Memory, Page::Wifi, Page::Updates, Page::Settings];
+    pub const ALL: [Page; 9] = [
+        Page::Home,
+        Page::System,
+        Page::Fans,
+        Page::Lights,
+        Page::Disks,
+        Page::Memory,
+        Page::Wifi,
+        Page::Updates,
+        Page::Settings,
+    ];
 
     pub fn title(self) -> &'static str {
         match self {
             Page::Home => t!("Ana sayfa", "Home"),
+            Page::System => t!("Sistem", "System"),
             Page::Fans => t!("Fanlar", "Fans"),
             Page::Lights => t!("Işıklar", "Lighting"),
             Page::Disks => t!("Diskler", "Drives"),
@@ -252,6 +263,7 @@ impl App {
         let r = content(ui.c);
         match self.page {
             Page::Home => pages::home::draw(self, ui, r),
+            Page::System => pages::system::draw(self, ui, r),
             Page::Fans => pages::fans::draw(self, ui, r),
             Page::Lights => pages::lights::draw(self, ui, r),
             Page::Disks => pages::disks::draw(self, ui, r),
@@ -268,7 +280,8 @@ impl App {
         ui.c.fill(r, p.side);
         ui.c.logo(36.0, 42.0, 18.0, p.text);
         ui.text(rect(66.0, 24.0, 140.0, 36.0), NAME, Font::Heading, p.text);
-        let icons = [icon::HOME, "", icon::LIGHT, icon::DRIVE, icon::CHIP, icon::WIFI, icon::SYNC, icon::GEAR];
+        let icons =
+            [icon::HOME, icon::PULSE, "", icon::LIGHT, icon::DRIVE, icon::CHIP, icon::WIFI, icon::SYNC, icon::GEAR];
         for (i, page) in Page::ALL.into_iter().enumerate() {
             let cell = rect(12.0, 84.0 + 44.0 * i as f32, r.w - 24.0, 40.0);
             let s = ui.sense(id("page", i), cell);

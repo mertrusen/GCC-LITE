@@ -760,6 +760,11 @@ fn icon_face() -> &'static str {
     })
 }
 
+/// Whether the icons that came with Windows 11 are there.
+pub fn new_icons() -> bool {
+    icon_face() == "Segoe Fluent Icons"
+}
+
 /// 0xRRGGBB from hue (0–360), saturation and brightness (0–1).
 pub fn hsv(h: f32, s: f32, v: f32) -> u32 {
     let h = h.rem_euclid(360.0) / 60.0;
