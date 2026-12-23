@@ -44,7 +44,7 @@ jobs:
       - run: cargo test --locked
 
   build:
-    name: Build and virus scan
+    name: Build, virus scan and setup
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -54,3 +54,12 @@ jobs:
       - run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
       - run: cargo build --release --locked
       - run: tools/scan.ps1 target/release/gcc-lite.exe
+      # Installs, opens, updates and removes it on this server
+      - run: tools/try-setup.ps1 target/release/gcc-lite.exe setup-pictures
+        shell: powershell
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: setup-pictures
+          path: setup-pictures
+          retention-days: 7

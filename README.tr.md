@@ -9,7 +9,9 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
 
-<p align="center"><img src="docs/tr/system-dark.png" alt="İşlemci, ekran kartı, bellek ve SSD'nin kullanımını ve sıcaklığını gösteren Sistem sayfası"></p>
+<p align="center"><img src="docs/tr/system-dark.png" alt="İşlemci, ekran kartı, bellek ve SSD'nin kullanımını ve sıcaklığını gösteren Sistem sayfası">
+  <br>
+  <sub>Sistem sayfası: işlemci, ekran kartı, bellek ve SSD'nin yükü, sıcaklığı ve son bir dakikası, canlı.</sub></p>
 
 GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış tek bir küçük programla yapar. Bağımsız bir projedir, GIGABYTE ile bağlantısı yoktur.
 

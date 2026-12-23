@@ -21,6 +21,8 @@
     <source media="(prefers-color-scheme: light)" srcset="docs/en/system-light.png">
     <img src="docs/en/system-dark.png" alt="The System page with load and temperature of the processor, graphics card, memory and SSD">
   </picture>
+  <br>
+  <sub>The System page: load, temperature and the last minute of the processor, graphics card, memory and SSD, live.</sub>
 </p>
 
 GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small program written in Rust. It is an independent project and is not affiliated with GIGABYTE.
