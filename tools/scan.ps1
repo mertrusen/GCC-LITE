@@ -7,7 +7,7 @@ param([Parameter(Mandatory)][string]$File)
 $ErrorActionPreference = 'Stop'
 $path = (Resolve-Path $File).Path
 
-$scanner = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue |
+$scanner = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\[0-9]*\MpCmdRun.exe" -ErrorAction SilentlyContinue |
     Sort-Object { [version]($_.Directory.Name -replace '-.*') } |
     Select-Object -Last 1 -ExpandProperty FullName
 if (-not $scanner) { $scanner = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
