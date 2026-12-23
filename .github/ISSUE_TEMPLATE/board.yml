@@ -1,0 +1,43 @@
+name: Tell how it works on your board
+description: GCC LITE has been tested on one board so far. Every report helps the next person.
+title: "Board: "
+labels: [board]
+body:
+  - type: input
+    id: board
+    attributes:
+      label: Board and revision
+      placeholder: B650 AORUS ELITE AX, rev. 1.2
+    validations:
+      required: true
+  - type: input
+    id: bios
+    attributes:
+      label: BIOS version
+      placeholder: F32
+    validations:
+      required: true
+  - type: input
+    id: chips
+    attributes:
+      label: Chips
+      description: The Overview page shows them under the name of the board.
+      placeholder: IT8696E + IT87952E
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      options:
+        - label: Temperatures and fan speeds
+        - label: Fan curves
+        - label: Lighting
+        - label: BIOS update check
+        - label: Driver update check
+        - label: Drives
+        - label: Memory
+        - label: WiFi
+  - type: textarea
+    id: notes
+    attributes:
+      label: What does not work, or looks wrong?
+      description: For example a fan with the wrong name, or a light that does not react.

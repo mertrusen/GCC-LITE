@@ -1,0 +1,43 @@
+name: Pictures
+
+# Run by hand after a change to the pages. Draws them with sample data and
+# commits the pictures the documentation shows.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: pictures
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
+  RUSTFLAGS: -C link-self-contained=yes
+
+jobs:
+  draw:
+    name: Draw
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # commits the pictures
+    env:
+      GCC_LITE_SHOTS: ${{ github.workspace }}\target\shots
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal
+      - run: cargo test --locked ui::shots::pictures -- --ignored --exact
+      - run: tools/pictures.ps1 $env:GCC_LITE_SHOTS
+        shell: powershell
+      - name: Commit
+        run: |
+          git add docs
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Nothing has changed.'; exit 0 }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Draw the pictures again'
+          git push
+          exit $LASTEXITCODE
