@@ -55,25 +55,26 @@ def main():
     ]
     system, fans = (Image.open(n) for n in names)
 
+    # GitHub's lists cut off 77 pixels at the top and at the bottom.
     banner = Image.new("RGB", (WIDTH * SCALE, HEIGHT * SCALE), BACK)
     draw = ImageDraw.Draw(banner)
     ticks(draw, 905, 330, 372, 408, 88, -128, 256)
-    page(banner, system, 620, 66, 760)
-    page(banner, fans, 520, 330, 470)
+    page(banner, system, 620, 102, 760)
+    page(banner, fans, 520, 352, 470)
 
-    logo = Image.open(ROOT / "assets/logo.png").convert("RGBA").resize((92 * SCALE,) * 2, Image.LANCZOS)
-    banner.paste(logo, (64 * SCALE, 92 * SCALE), logo)
+    logo = Image.open(ROOT / "assets/logo.png").convert("RGBA").resize((84 * SCALE,) * 2, Image.LANCZOS)
+    banner.paste(logo, (64 * SCALE, 118 * SCALE), logo)
     left = 64 * SCALE
-    draw.text((left, 200 * SCALE), "GCC LITE", TEXT, font("seguisb", 76))
+    draw.text((left, 208 * SCALE), "GCC LITE", TEXT, font("seguisb", 76))
     draw.multiline_text(
-        (left, 312 * SCALE),
+        (left, 314 * SCALE),
         "Fans, lights, temperatures\nand updates for\nGIGABYTE motherboards",
         DIM,
-        font("segoeui", 29),
-        spacing=9 * SCALE,
+        font("segoeui", 27),
+        spacing=7 * SCALE,
     )
-    draw.text((left, 498 * SCALE), "One small program.", ACCENT, font("seguisb", 25))
-    draw.text((left, 532 * SCALE), "No driver, no account.", ACCENT, font("seguisb", 25))
+    draw.text((left, 456 * SCALE), "One small program.", ACCENT, font("seguisb", 25))
+    draw.text((left, 488 * SCALE), "No driver, no account.", ACCENT, font("seguisb", 25))
     banner.resize((WIDTH, HEIGHT), Image.LANCZOS).save(ROOT / "docs/banner.png", optimize=True)
 
 
