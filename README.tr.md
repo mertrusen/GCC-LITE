@@ -1,13 +1,17 @@
-<p align="center"><img src="assets/logo.png" width="112" alt="GCC LITE logosu: renkli bir ışık halkasının içinde fan"></p>
+<p align="center">
+  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest"><img src="docs/banner.png" alt="GCC LITE: GIGABYTE anakartlar için fan, ışık, sıcaklık, disk, ağ ve güncelleme programı"></a>
+</p>
 
 <h1 align="center">GCC LITE</h1>
 
 <p align="center">
-  GIGABYTE anakartlar için fan, ışık, sıcaklık, disk, bellek, WiFi ve güncelleme programı.<br>
-  1,1 MB'lık tek program, çekirdek sürücüsü yok.
+  GIGABYTE anakartlar için fan, ışık, sıcaklık, disk, bellek, ağ ve güncelleme programı.<br>
+  1,5 MB'lık tek program, çekirdek sürücüsü yok.
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>Türkçe</b></p>
+<p align="center">
+  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest"><b>İndir</b></a> · <a href="#gigabyte-control-center-ile-karşılaştırma">Karşılaştırma</a> · <a href="#hangi-kartlarda-çalışır">Hangi kartlarda çalışır</a> · <a href="README.md">English</a>
+</p>
 
 <p align="center"><img src="docs/tr/system-dark.png" alt="İşlemci, ekran kartı, bellek ve SSD'nin kullanımını ve sıcaklığını gösteren Sistem sayfası">
   <br>
@@ -15,13 +19,23 @@
 
 GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış tek bir küçük programla yapar. Bağımsız bir projedir, GIGABYTE ile bağlantısı yoktur.
 
-| | GIGABYTE Control Center | GCC LITE |
-| --- | --- | --- |
-| Diskte | 603 MB, 656 dosya | 1,1 MB, 1 dosya |
-| Arka planda bellek | 30 MB (yalnızca fan hizmeti) | 2,4 MB (tepside) |
-| Donanıma erişim | kendi çekirdek sürücüsü | BIOS'taki arayüz, sürücü yok |
+## GIGABYTE Control Center ile karşılaştırma
 
-<sub>Windows 11 kurulu tek bir bilgisayarda ölçüldü: GCC 26.11.17.01 ve GCC LITE 0.9.0'ın bir deneme derlemesi. GCC LITE tepside ölçülebilir işlemci süresi kullanmadı.</sub>
+| | GIGABYTE Control Center | GCC LITE |
+| --- | ---: | ---: |
+| Diskteki boyut | 603 MB, 656 dosya | **1,5 MB, 1 dosya** |
+| Pencere kullanılabilir olana kadar | 4,0 – 4,3 sn | **0,05 sn** |
+| Açılışta harcanan işlemci süresi | 4,3 – 4,7 sn | **0,2 – 0,4 sn** |
+| Bellek, ana sayfa | 148 – 157 MB | **4 MB** |
+| Bellek, ışık sayfası | 179 MB | **6 MB** |
+| Bellek, güncelleme sayfası | 168 MB | **6 MB** |
+| Bellek, WiFi sayfası | 225 MB | **6 MB** |
+| Arka planda bellek | 45 MB | **2 MB** |
+| Donanıma erişim | kendi çekirdek sürücüsü | BIOS'taki arayüz |
+| Sürücü ve BIOS'u kendisi kurar | evet | hayır, GIGABYTE'ın bağlantısını açar |
+| Hız aşırtma, bellek modülü ışıkları | var | yok |
+
+<sub>Tek bir bilgisayarda ölçüldü (Ryzen 7 9700X, Windows 11), başka bilgisayarlarda sayılar değişir. GCC 26.11.17.01 ve GCC LITE 1.0.0. Bellek, Görev Yöneticisi'nin gösterdiği özel çalışma kümesidir. GCC için yalnızca <code>GCC.exe</code> sayıldı, arka planda fan hizmeti de dahil. GCC'nin boyutunun 260 MB'ı indirdiği kurulum dosyalarıdır.</sub>
 
 ## Neler yapar
 
@@ -43,22 +57,42 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 ### Fanlar
 
 - Her fan için yedi noktalı eğri. Eğriyi karttaki çip uygular, program kapalıyken de çalışır.
-- Eğrileri profil olarak kaydet, tepsiden profil değiştir.
+- Değişiklikler ayrı bir profile hemen kaydedilir, **Geri al** ile geri alınır. Varsayılan profil hep olduğu gibi kalır.
 - Soğukken kasa fanını durdur.
 - **Fanı bul**, seçtiğin fanı 15 saniye hızlandırır, böylece hangisi olduğunu görürsün.
-- **İlk ayara dön**, çipin eski ayarını geri yükler.
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/tr/lighting-dark.png" alt="Efektler ve renk seçiciyle Işıklar sayfası">
+<img src="docs/tr/lighting-dark.png" alt="Bölgeler, efektler ve renk seçiciyle Işıklar sayfası">
 
 ### Işıklar
 
-- Sabit, nefes, yanıp sönme, çift yanıp sönme, renk döngüsü, rastgele ve dalga.
-- Kart ışıkları, 12 V şeritler ve ARGB başlıkları; hepsi birden ya da tek tek.
-- Efektleri karttaki denetleyici oynatır. Arka planda bir şey çalışmak zorunda değildir.
+- Sabit, nefes, renk döngüsü, dalga ve sıcaklığa göre değişen renk.
+- Bütün bölgeler birlikte, birkaçı grup olarak ya da her biri ayrı.
+- Çoğu efekti karttaki denetleyici kendisi oynatır. Dalga ve sıcaklık için programın tepside açık olması yeter.
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/tr/history-dark.png" alt="Kullanım, sıcaklık ve gücün geçmişini gösteren grafikler">
+
+### Geçmiş
+
+- İşlemci, ekran kartı, bellek ve SSD'nin son bir dakikası, on dakikası ya da bir saati: kullanım, sıcaklık ve güç.
+- Tek parça ya da hepsi bir arada. Fareyi grafiğin üstüne getirince o saniyenin değerleri görünür.
+- İstersen pencere kapalıyken de kaydeder.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/tr/checkup-dark.png" alt="Sorunları ve çözen düğmeleri gösteren Sorunlar sayfası">
+
+### Sorunlar
+
+- Neyin yanlış olduğunu bulur ve ne yapacağını söyler: ışıklara karışan başka program, yavaş çalışan bellek, ısınan parça, bozulan disk, ani kapanma.
+- Çoğu tek düğmeyle çözülür.
 
 </td>
 <td width="50%" valign="top">
@@ -85,21 +119,61 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 
 </td>
 <td width="50%" valign="top">
-<img src="docs/tr/memory-dark.png" alt="Modüller ve en çok bellek kullanan programlarla Bellek sayfası">
+<img src="docs/tr/processor-dark.png" alt="Bütün çekirdekler, en çok çalışan programlar ve özelliklerle İşlemci sayfası">
 
-### Bellek
+### İşlemci ve bellek
 
-- Her yuvadaki modül, hızı ve voltajı.
-- En çok bellek kullanan programlar.
-- Bellek tek kanalda ya da olabileceğinden yavaş çalışıyorsa bunu söyler.
+- Bütün çekirdekler canlı, en çok işlemci kullanan programlar ve işlemcinin özellikleri.
+- Her yuvadaki bellek modülü; olabileceğinden yavaş çalışıyorsa söyler.
+
+</td>
+</tr>
+</table>
+
+### Ağ
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/tr/radar-dark.png" alt="Çevredeki ağları gösteren WiFi radarı">
+
+### Radar ve kanallar
+
+- Çevrendeki bütün ağlar tek bakışta, bir de en boş kanal.
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/tr/speed-dark.png" alt="İndirme, yükleme ve grafikle hız testi">
+
+### Hız testi
+
+- İndirme ve yükleme hızını ölçer; sınırın WiFi mi, kablo mu, internet paketin mi olduğunu söyler.
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<img src="docs/tr/latency-dark.png" alt="Modem ve internet için birer çizgiyle WiFi gecikme ölçümü">
+<img src="docs/tr/devices-dark.png" alt="Ağdaki cihazların listesi">
 
-### WiFi gecikmesi
+### Cihazlar
+
+- Modemine şu an bağlı olan cihazlar, adı, modeli ya da markasıyla. İstersen tanımadığı bir cihaz bağlanınca haber verir.
+
+</td>
+<td width="50%" valign="top">
+<img src="docs/tr/guest-dark.png" alt="Misafiri WiFi'ye bağlayan QR kodu">
+
+### Misafir kodu
+
+- Misafir telefonunun kamerasını QR koduna tutar ve bağlanır. Kimse şifre yazmaz.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/tr/latency-dark.png" alt="Modem ve internet için birer çizgiyle gecikme ölçümü">
+
+### Gecikme
 
 - Takılmanın WiFi'den mi internetten mi geldiğini gösterir.
 - Oyun modu, oynarken bağdaştırıcının başka ağları aramasını engeller.
@@ -108,16 +182,17 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 <td width="50%" valign="top">
 <img src="docs/tr/compass-dark.png" alt="Dört yöndeki sinyalle WiFi pusulası">
 
-### WiFi pusulası
+### Pusula
 
 - Sen anteni çevirirken sinyali ölçer ve en iyi yönü söyler.
-- Ağ, kanal, bağlantı hızı ve sinyalin canlı grafiği.
 
 </td>
 </tr>
 </table>
 
-Türkçe ve İngilizce, açık ve koyu görünümlüdür.
+Dahası da var: WiFi kopmalarının nedenleriyle kaydı, takılan WiFi'yi kendisi yenileyen onarım ve yavaş bağlantıyı ya da bozuk portu bulan ağ kablosu sayfası.
+
+Türkçe, İngilizce, Çince, Rusça, İspanyolca, Portekizce ve Almanca konuşur; açık ve koyu görünümü vardır. Saatin yanındaki simge logoyu ya da işlemci sıcaklığını gösterebilir, tamamen de gizlenebilir.
 
 Hız aşırtma ve bellek modüllerinin ışıkları yoktur.
 
@@ -130,7 +205,7 @@ Hız aşırtma ve bellek modüllerinin ışıkları yoktur.
 | Fanlar, sıcaklıklar, voltajlar | ITE IT8686E, IT8688E, IT8689E, IT8696E ya da IT8698E çipi ve BIOS'ta GIGABYTE'ın donanım arayüzü. IT8791E ya da IT87952E üzerindeki ek başlıklar da desteklenir. |
 | Işıklar | USB'den bağlı bir ITE ışık denetleyicisi (`048D:5711`, `5702`, `5701`, `8297` ya da `8950`) |
 | Güncellemeler | GIGABYTE'ın güncelleme listesinde bulunan bir kart |
-| Sistem, Diskler, Bellek, WiFi | 64 bit Windows kurulu herhangi bir bilgisayar |
+| Sistem, Diskler, Bellek, Ağ | 64 bit Windows kurulu herhangi bir bilgisayar |
 
 BIOS'unda arayüzün bulunduğu bilinen kartların listesi [İngilizce sayfada](README.md#supported-boards).
 
@@ -138,13 +213,13 @@ Program tanımadığı kartlarda fan, sıcaklık ve ışık adlarını tahmin ed
 
 ## İndirme
 
-> [!IMPORTANT]
-> **Henüz hazır indirme yok.** Antivirüsler, ücretli imzası olmayan yeni programları sık sık yanlışlıkla engelliyor; bu, GCC LITE'ın deneme derlemelerinin de başına geldi. Konu antivirüs firmasıyla çözülünce dosyalar burada yayımlanacak. O zamana kadar programı [kendin derleyebilirsin](#derleme).
+En yeni sürüm [sürümler sayfasında](https://github.com/mertrusen/GCC-LITE/releases/latest):
 
-İki dosya olacak:
-
-- **`GCC-LITE-Setup.exe`** programı kurar, Başlat menüsüne ekler ve Windows ile birlikte tepside başlatır. İki program aynı fanları yönetmesin diye GCC'nin fan hizmetini de kapatabilir.
+- **`GCC-LITE-Setup.exe`** programı kurar, Başlat menüsüne ekler ve Windows ile birlikte tepside başlatır. İki program aynı fanları yönetmesin diye GCC'nin fan hizmetini de kapatır.
 - **`GCC-LITE-Portable.exe`** kurulum istemeden her klasörden çalışır.
+
+> [!NOTE]
+> Dosyalar imzasız, çünkü imza her yıl para ister. Windows SmartScreen ilk açılışta soru sorabilir; antivirüsler de yeni ve imzasız programları bazen yanlışlıkla engeller. Bu, GCC LITE'ın deneme derlemelerinin de başına geldi. Sende de olursa korumayı kapatma: yanlış alarmı antivirüsün üreticisine bildir ya da programı [kendin derle](#derleme).
 
 Windows 11'de denendi, Windows 10'da da çalışması beklenir. Fanlar ile işlemci ve bellek sıcaklığı yönetici izni ister. Kurulu program bu izni Windows açılırken alır, taşınabilir sürümde bunun için bir düğme vardır. Geri kalan her şey izinsiz çalışır.
 
@@ -155,8 +230,6 @@ Dosyalar bu depodaki kaynaktan GitHub'ın sunucularında derlenir. İndirdiğin 
 ```powershell
 gh attestation verify GCC-LITE-Setup.exe --repo mertrusen/GCC-LITE
 ```
-
-Dosyalar imzasız olduğu için Windows SmartScreen ilk açılışta soru sorabilir. Antivirüsün bir dosyayı engellerse korumayı kapatma, yanlış alarmı antivirüsün üreticisine bildir.
 
 ## Güvenlik önlemleri
 
@@ -176,15 +249,17 @@ Hesap yoktur, kullanım verisi toplanmaz. Programın bağlandığı yerler:
 | --- | --- | --- |
 | `mb.download.gigabyte.com` | BIOS ve sürücü listeleri | Günde bir kez ya da **Şimdi denetle** düğmesiyle |
 | `api.github.com` | GCC LITE'ın yeni sürümü var mı | Yukarıdaki denetimle birlikte |
-| Modemin ve `1.1.1.1` | Gecikme ölçümünün ping'leri | Yalnızca ölçüm sürerken |
+| Modemin ve `1.1.1.1` | Ping | Gecikme ölçümü açıkken; bir de takılan WiFi'yi onarma özelliğini açarsan |
+| Ev ağındaki cihazlar | Cihaz listesi ve adları | O sayfa açıkken; yeni cihaz uyarısını açarsan beş dakikada bir |
+| `speed.cloudflare.com` | Hız testi, en çok 2 GB | Yalnızca sen başlatınca |
 
-Günlük denetim ayarlardan kapatılabilir.
+Günlük denetim ayarlardan kapatılabilir. Misafir kodundaki şifre Windows'tan okunur ve yalnızca ekranında çizilir; kaydedilmez ve gönderilmez.
 
 ## Nasıl çalışır
 
 GIGABYTE'ın BIOS'u fan çipini okuyup yazan işlevler sunar, Windows'un içinde de bunları çağırabilen bir sürücü vardır (ACPI-WMI). GCC LITE bu işlevleri kullanır, bu yüzden çekirdek sürücüsü kurması gerekmez. İki program aynı anda bir çipe dokunmasın diye GCC'nin ve yaygın izleme programlarının kullandığı kilitleri kullanır.
 
-Fan eğrileri fan çipinde, ışık efektleri ışık denetleyicisinde saklanır. İkisi de program kapalıyken çalışmaya devam eder.
+Fan eğrileri fan çipinde, ışık efektlerinin çoğu ışık denetleyicisinde saklanır. Bunlar program kapalıyken de çalışmaya devam eder.
 
 ## Derleme
 

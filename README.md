@@ -1,20 +1,25 @@
-<p align="center"><img src="assets/logo.png" width="112" alt="The logo of GCC LITE: a fan inside a ring of coloured light"></p>
+<p align="center">
+  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest"><img src="docs/banner.png" alt="GCC LITE: fans, lighting, temperatures, drives, network and updates for GIGABYTE motherboards in one small program"></a>
+</p>
 
 <h1 align="center">GCC LITE</h1>
 
 <p align="center">
-  Fans, lighting, temperatures, drives, memory, WiFi and updates for GIGABYTE motherboards.<br>
-  One program of 1.1 MB, without a kernel driver.
+  Fans, lighting, temperatures, drives, memory, network and updates for GIGABYTE motherboards.<br>
+  One program of 1.5 MB, without a kernel driver.
 </p>
 
 <p align="center">
   <a href="https://github.com/mertrusen/GCC-LITE/actions/workflows/ci.yml"><img src="https://github.com/mertrusen/GCC-LITE/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest"><img src="https://img.shields.io/github/v/release/mertrusen/GCC-LITE?color=2dd4bf" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-64--bit-0a7bbb" alt="64-bit Windows">
   <img src="https://img.shields.io/badge/Rust-1.88%2B-b7410e" alt="Rust 1.88 or newer">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2ea043" alt="MIT license"></a>
 </p>
 
-<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a></p>
+<p align="center">
+  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest"><b>Download</b></a> · <a href="#compared-with-gigabyte-control-center">Comparison</a> · <a href="#supported-boards">Supported boards</a> · <a href="README.tr.md">Türkçe</a>
+</p>
 
 <p align="center">
   <picture>
@@ -27,13 +32,23 @@
 
 GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small program written in Rust. It is an independent project and is not affiliated with GIGABYTE.
 
-| | GIGABYTE Control Center | GCC LITE |
-| --- | --- | --- |
-| On disk | 603 MB, 656 files | 1.1 MB, 1 file |
-| Memory in the background | 30 MB (its fan service alone) | 2.4 MB (in the tray) |
-| Access to the hardware | its own kernel driver | the interface in the BIOS, no driver |
+## Compared with GIGABYTE Control Center
 
-<sub>Measured on one PC with Windows 11: GCC 26.11.17.01 and a test build of GCC LITE 0.9.0. In the tray GCC LITE used no measurable processor time.</sub>
+| | GIGABYTE Control Center | GCC LITE |
+| --- | ---: | ---: |
+| Size on disk | 603 MB, 656 files | **1.5 MB, 1 file** |
+| Start until the window can be used | 4.0 to 4.3 s | **0.05 s** |
+| Processor time for the start | 4.3 to 4.7 s | **0.2 to 0.4 s** |
+| Memory, home page | 148 to 157 MB | **4 MB** |
+| Memory, lighting page | 179 MB | **6 MB** |
+| Memory, updates page | 168 MB | **6 MB** |
+| Memory, WiFi page | 225 MB | **6 MB** |
+| Memory in the background | 45 MB | **2 MB** |
+| Access to the hardware | its own kernel driver | the interface in the BIOS |
+| Installs drivers and BIOS by itself | yes | no, it links to GIGABYTE's download |
+| Overclocking, lights on memory modules | yes | no |
+
+<sub>Measured on one PC (Ryzen 7 9700X, Windows 11), so other PCs will give other numbers. GCC 26.11.17.01 against GCC LITE 1.0.0. Memory is the private working set, the number Task Manager shows. For GCC it is <code>GCC.exe</code> alone; in the background its fan service is included. 260 MB of GCC's size are installers it has downloaded.</sub>
 
 ## What it does
 
@@ -55,22 +70,42 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 ### Fans
 
 - A curve with seven points for every fan. The chip on the board runs it, so it keeps working when the program is closed.
-- Save sets of curves as profiles and switch between them from the tray.
+- Changes are saved right away in a profile of their own, and **Undo** takes them back. The default profile always stays as it is.
 - Stop a case fan while it is cool.
 - **Find this fan** speeds one up for 15 seconds, so you can see which it is.
-- **Restore original** puts the old settings of the chip back.
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/lighting-light.png"><img src="docs/en/lighting-dark.png" alt="Lighting page with effects and a color picker"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/lighting-light.png"><img src="docs/en/lighting-dark.png" alt="Lighting page with zones, effects and a color picker"></picture>
 
 ### Lighting
 
-- Static, breathing, flashing, double flash, color cycle, random and wave.
-- Lights on the board, 12 V strips and ARGB headers, together or one by one.
-- The controller on the board plays the effects. Nothing has to run in the background.
+- Static, breathing, color cycle, wave, and a color that follows the temperature.
+- All zones together, some of them as a group, or each on its own.
+- The controller on the board plays most effects by itself. Wave and temperature need the program running, in the tray is enough.
+
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/history-light.png"><img src="docs/en/history-dark.png" alt="History of load, temperature and power as graphs"></picture>
+
+### History
+
+- Load, temperature and power of the processor, graphics card, memory and SSD over the last minute, ten minutes or hour.
+- One part or all of them together. Point at the graph to read the values of that second.
+- Can go on recording while the window is closed.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/checkup-light.png"><img src="docs/en/checkup-dark.png" alt="Checkup page with problems and buttons that solve them"></picture>
+
+### Checkup
+
+- Finds what is wrong and says what to do: another program that fights over the lights, memory below its rated speed, hot parts, failing drives, sudden power losses.
+- Many of them are solved with one button.
 
 </td>
 <td width="50%" valign="top">
@@ -97,21 +132,61 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 
 </td>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/memory-light.png"><img src="docs/en/memory-dark.png" alt="Memory page with the modules and the programs that use the most"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/processor-light.png"><img src="docs/en/processor-dark.png" alt="Processor page with every core, the busiest programs and the specifications"></picture>
 
-### Memory
+### Processor and memory
 
-- The module in every slot with its speed and voltage.
-- The programs that use the most memory.
-- A hint when the memory runs in one channel, or slower than it could.
+- Every core live, the programs that work the most, and what the processor is.
+- The memory module in every slot, with a hint when it runs slower than it could.
+
+</td>
+</tr>
+</table>
+
+### Network
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/radar-light.png"><img src="docs/en/radar-dark.png" alt="WiFi radar with the networks around"></picture>
+
+### Radar and channels
+
+- All networks around you at a glance, and the channel with the least traffic.
+
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/speed-light.png"><img src="docs/en/speed-dark.png" alt="Speed test with download, upload and a graph"></picture>
+
+### Speed test
+
+- Measures download and upload, and says whether the WiFi, the cable or your internet plan is the limit.
 
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/latency-light.png"><img src="docs/en/latency-dark.png" alt="WiFi latency test with one line for the router and one for the internet"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/devices-light.png"><img src="docs/en/devices-dark.png" alt="List of the devices on the network"></picture>
 
-### WiFi latency
+### Devices
+
+- What is connected to your router right now, with the name, model or maker. If you like, it tells you when a new device joins.
+
+</td>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/guest-light.png"><img src="docs/en/guest-dark.png" alt="QR code that lets a guest into the WiFi"></picture>
+
+### Guest code
+
+- Guests point their phone camera at a QR code and are connected. Nobody has to type the password.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/en/latency-light.png"><img src="docs/en/latency-dark.png" alt="Latency test with one line for the router and one for the internet"></picture>
+
+### Latency
 
 - Shows whether lag comes from the WiFi or from the internet.
 - The gaming mode keeps the adapter from looking for other networks while you play.
@@ -120,16 +195,17 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 <td width="50%" valign="top">
 <picture><source media="(prefers-color-scheme: light)" srcset="docs/en/compass-light.png"><img src="docs/en/compass-dark.png" alt="WiFi compass with the signal in four directions"></picture>
 
-### WiFi compass
+### Compass
 
 - Measures the signal while you turn the antenna, and names the best direction.
-- Network, channel, link speed and a live graph of the signal.
 
 </td>
 </tr>
 </table>
 
-It speaks English and Turkish and has a light and a dark theme.
+There is more: a log of lost WiFi connections with the reason, a repair that reconnects when the WiFi is stuck, and a page for network cables that finds slow links and bad ports.
+
+It speaks English, Chinese, Russian, Spanish, Portuguese, German and Turkish, and has a light and a dark theme. The icon next to the clock can show the logo or the processor temperature, or be hidden completely.
 
 Overclocking and the lights on memory modules are not included.
 
@@ -142,7 +218,7 @@ Overclocking and the lights on memory modules are not included.
 | Fans, temperatures, voltages | An ITE IT8686E, IT8688E, IT8689E, IT8696E or IT8698E chip, and GIGABYTE's hardware interface in the BIOS. Further headers on an IT8791E or IT87952E are supported too. |
 | Lighting | An ITE light controller connected over USB (`048D:5711`, `5702`, `5701`, `8297` or `8950`) |
 | Updates | A board in GIGABYTE's update list |
-| System, Drives, Memory, WiFi | Any PC with 64-bit Windows |
+| System, Drives, Memory, Network | Any PC with 64-bit Windows |
 
 <details>
 <summary><b>Does the BIOS of my board have the interface?</b></summary>
@@ -164,13 +240,13 @@ On a board it does not know, the names of fans, temperatures and lights are gues
 
 ## Download
 
-> [!IMPORTANT]
-> **There is no ready-made download yet.** Antivirus software often blocks new programs without a paid signature by mistake, and this has happened to test builds of GCC LITE too. The files will be published here once that has been sorted out with the antivirus vendor. Until then you can [build it yourself](#building).
+Get the newest version from the [release page](https://github.com/mertrusen/GCC-LITE/releases/latest):
 
-There will be two files:
-
-- **`GCC-LITE-Setup.exe`** installs the program, adds it to the Start menu and starts it in the tray with Windows. It can also switch off the fan service of GCC, so that two programs do not control the same fans.
+- **`GCC-LITE-Setup.exe`** installs the program, adds it to the Start menu and starts it in the tray with Windows. It also switches off the fan service of GCC, so that two programs do not control the same fans.
 - **`GCC-LITE-Portable.exe`** runs from any folder without installing.
+
+> [!NOTE]
+> The files are not signed, because a signature costs money every year. Windows SmartScreen may ask before it opens them for the first time, and antivirus programs sometimes block new, unsigned programs by mistake. This happened to test builds of GCC LITE too. If it happens to you, leave the protection on, report the false alarm to the vendor, or [build it yourself](#building).
 
 Tested on Windows 11; Windows 10 is expected to work. Fans, and the temperatures of the processor and the memory, need administrator rights. The installed program gets them when Windows starts; the portable one has a button for it. Everything else works without.
 
@@ -181,8 +257,6 @@ The files are built on GitHub's servers from the source in this repository. This
 ```powershell
 gh attestation verify GCC-LITE-Setup.exe --repo mertrusen/GCC-LITE
 ```
-
-They are not signed, so Windows SmartScreen may ask before it opens them for the first time. If your antivirus program blocks a file, leave the protection on and report the false alarm to its vendor.
 
 ## Safety
 
@@ -202,15 +276,17 @@ There is no account, and no usage data is collected. The program connects to:
 | --- | --- | --- |
 | `mb.download.gigabyte.com` | Lists of BIOS versions and drivers | Once a day, or when you press **Check now** |
 | `api.github.com` | Whether there is a new version of GCC LITE | Together with the check above |
-| Your router and `1.1.1.1` | Pings of the latency test | Only while the test runs |
+| Your router and `1.1.1.1` | Pings | While the latency test is open, and for the repair of a stuck WiFi if you switch it on |
+| Devices in your home network | The list of devices and their names | While that page is open, and every five minutes if you switch on the alert for new devices |
+| `speed.cloudflare.com` | The speed test, up to 2 GB | Only when you start it |
 
-The daily check can be switched off in the settings.
+The daily check can be switched off in the settings. The password for the guest code comes from Windows and is only drawn on your screen; it is not saved or sent.
 
 ## How it works
 
 GIGABYTE's BIOS offers functions that read and write the fan chip, and Windows comes with a driver that can call them (ACPI-WMI). GCC LITE uses these functions, so it does not have to install a kernel driver. It takes the same locks as GCC and common monitoring programs, so that two programs do not touch a chip at the same moment.
 
-Fan curves are stored in the fan chip and light effects in the light controller. Both keep working when the program is closed.
+Fan curves are stored in the fan chip and most light effects in the light controller. They keep working when the program is closed.
 
 ## Building
 
@@ -231,7 +307,7 @@ The program is then in `target\release\gcc-lite.exe`. Your own build is a new, u
 | Folder | Contents |
 | --- | --- |
 | `src/hw` | BIOS interface, fan chips, light controllers, memory modules |
-| `src/net` | Update checks, WiFi |
+| `src/net` | Update checks, WiFi, cable, devices, speed test |
 | `src/ui` | Drawing, pages, window, tray and setup |
 
 The only dependency is Microsoft's [windows-sys](https://crates.io/crates/windows-sys).
