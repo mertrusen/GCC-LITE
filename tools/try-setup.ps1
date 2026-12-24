@@ -113,7 +113,8 @@ function Test-Answers([IntPtr]$Window) {
 
 function Confirm-Installed([string]$Arguments) {
     Confirm-That 'the program is in Program Files' ((Test-Path $exe) -and (Get-FileHash $exe).Hash -eq (Get-FileHash $setup).Hash)
-    Confirm-That 'nothing else is in its folder' (@(Get-ChildItem $folder -Force).Count -eq 1)
+    $names = (Get-ChildItem $folder -Force | Sort-Object Name).Name -join ' '
+    Confirm-That 'only its license is next to it' ($names -eq 'gcc-lite.exe LICENSE.txt') $names
     Confirm-That "Windows lists version $version" ((Get-ItemProperty $entry).DisplayVersion -eq $version)
     $link = (New-Object -ComObject WScript.Shell).CreateShortcut($menu)
     Confirm-That 'the Start menu leads to it' ((Test-Path $menu) -and $link.TargetPath -eq $exe) $link.TargetPath

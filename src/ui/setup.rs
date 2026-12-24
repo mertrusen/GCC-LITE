@@ -19,7 +19,7 @@ use crate::service::{self, Service};
 use crate::startup::{self, Start};
 use crate::t;
 use crate::win::{self, wide};
-use crate::{NAME, VERSION, instance};
+use crate::{NAME, VERSION, instance, legal};
 
 const CLASS: *const u16 = w!("GccLite.Setup");
 const MSG_DONE: u32 = WM_APP + 1;
@@ -29,7 +29,7 @@ const DECLINED: usize = usize::MAX;
 const WIDTH: f32 = 540.0;
 const HEAD: f32 = 64.0;
 const ROW: f32 = 58.0;
-const NOTE: f32 = 58.0;
+const NOTE: f32 = 80.0;
 const BUTTONS: f32 = 36.0;
 
 #[derive(Clone, PartialEq, Debug)]
@@ -44,6 +44,7 @@ enum Phase {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Press {
     Go,
+    License,
     Close,
 }
 
@@ -57,6 +58,8 @@ struct Setup {
     desktop: bool,
     /// Nobody has set the fans with this program yet: give them the recommended setting?
     stock: Option<bool>,
+    /// The fan service of GCC runs, installing switches it off
+    gcc_on: bool,
     /// The service was switched off by this program, removing brings it back
     gcc_back: bool,
     delete_settings: bool,
@@ -84,6 +87,7 @@ impl Setup {
             tray: have.is_none() || start != Start::Off,
             desktop: have.is_some() && install::has_desktop_link(),
             stock: (have.is_none() && cfg.fans.iter().all(|f| f.cfg.is_none())).then_some(true),
+            gcc_on: gcc == Service::Running,
             gcc_back: cfg.gcc_off && gcc == Service::Disabled,
             have,
             delete_settings: false,
@@ -221,11 +225,20 @@ impl Setup {
             return;
         }
         let text = if !self.remove {
-            let folder = install::folder().to_string_lossy().into_owned();
-            match &self.have {
-                Some(v) => format!("{folder}\n{} {v}", t!("Kurulu sürüm:", "Installed version:")),
-                None => folder,
+            let mut lines = vec![
+                t!("Ücretsiz ve açık kaynak (MIT), garantisi yoktur.", "Free and open source (MIT), without warranty.")
+                    .to_owned(),
+                format!("{} {}", t!("Klasör:", "Folder:"), install::folder().display()),
+            ];
+            lines.extend(self.have.as_ref().map(|v| format!("{} {v}", t!("Kurulu sürüm:", "Installed version:"))));
+            if self.gcc_on {
+                let gcc = t!(
+                    "GCC'nin fan hizmeti kapanır, kaldırınca geri açılır.",
+                    "Switches off GCC's fan service; removing switches it on again."
+                );
+                lines.push(gcc.into());
             }
+            lines.join("\n")
         } else {
             let fans = if self.fans_kept {
                 t!(
@@ -255,8 +268,15 @@ impl Setup {
             },
         };
         let working = self.phase == Phase::Working;
-        let shield = if self.phase == Phase::Done || working { "" } else { icon::SHIELD };
         ui.enabled = !working;
+        if !self.remove {
+            let label = t!("Açık kaynak", "License");
+            let c = rect(r.x, r.y, ui.button_width("", label), r.h);
+            if ui.button(c, id("license", 0), "", label, Look::Normal) {
+                press = Some(Press::License);
+            }
+        }
+        let shield = if self.phase == Phase::Done || working { "" } else { icon::SHIELD };
         let w = ui.button_width(shield, go).max(110.0);
         if ui.button(r.take_right(w), id("go", 0), shield, go, Look::Primary) {
             press = Some(if self.phase == Phase::Done { Press::Close } else { Press::Go });
@@ -447,6 +467,10 @@ impl Win {
             Some(Press::Close) => {
                 unsafe { PostMessageW(self.hwnd, WM_CLOSE, 0, 0) };
             }
+            Some(Press::License) => {
+                // Not on this thread: opening a file can call back into the window.
+                let _ = std::thread::Builder::new().name("license".into()).spawn(legal::show);
+            }
             Some(Press::Go) => {
                 self.setup.phase = Phase::Working;
                 let input = self.pointer.still();
@@ -477,7 +501,8 @@ mod tests {
 
     fn sample(remove: bool) -> Setup {
         let mut s = Setup::new(&Config::new(PathBuf::from("x.ini")), remove);
-        (s.have, s.start, s.tray, s.desktop, s.stock, s.gcc_back) = (None, Start::Off, true, false, Some(true), true);
+        (s.have, s.start, s.tray, s.desktop, s.stock) = (None, Start::Off, true, false, Some(true));
+        (s.gcc_on, s.gcc_back) = (true, true);
         s
     }
 
@@ -497,6 +522,21 @@ mod tests {
         assert_eq!(s.arguments(), "--uninstall --quiet");
         s.delete_settings = true;
         assert_eq!(s.arguments(), "--uninstall --quiet --settings");
+    }
+
+    #[test]
+    fn the_license_is_one_click_away() {
+        let license = |remove: bool| {
+            let mut s = sample(remove);
+            size(&mut s, 1.0);
+            s.frame(Input::default());
+            (0..12).any(|n| {
+                let (x, y) = s.mem.spot(n).unwrap();
+                s.frame(Input { x, y, down: true, pressed: true, ..Input::default() });
+                s.frame(Input { x, y, released: true, ..Input::default() }) == Some(Press::License)
+            })
+        };
+        assert!(license(false) && !license(true));
     }
 
     #[test]

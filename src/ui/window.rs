@@ -28,9 +28,12 @@ use crate::NAME;
 use crate::background;
 use crate::config::{Config, REPAIRS_MAX, Tray};
 use crate::disk::{self, Disk};
+use crate::events;
 use crate::hw::curve::Preset;
 use crate::hw::rgb::{Effect, Light, Zone};
+use crate::install;
 use crate::lang::fill;
+use crate::legal;
 use crate::net::devices::{self, Search};
 use crate::net::repair::{self, Keeper, Repair};
 use crate::net::updates::{self, Report};
@@ -40,6 +43,7 @@ use crate::service::{self, Service};
 use crate::startup::{self, Installed};
 use crate::system::{Load, Order, Watch};
 use crate::t;
+use crate::update;
 use crate::win::{self, wide};
 use crate::worker::{Cmd, PROCESSOR, Status, Worker};
 
@@ -56,6 +60,7 @@ const MSG_CHECK: u32 = WM_APP + 8;
 const MSG_GCC: u32 = WM_APP + 9;
 const MSG_REPAIR: u32 = WM_APP + 10;
 const MSG_DEVICES: u32 = WM_APP + 11;
+const MSG_UPDATED: u32 = WM_APP + 12;
 
 const T_WIFI: usize = 1;
 const T_ANIM: usize = 2;
@@ -97,6 +102,7 @@ enum Job {
     Elevate,
     Open(String),
     Url(String),
+    License,
     Menu,
     Close,
 }
@@ -115,6 +121,8 @@ struct Win {
     looking: bool,
     /// How closing GCC ended: 0, an error, or `None` if it was declined
     gcc: Shared<Option<u32>>,
+    /// The same for the update of this program
+    updated: Shared<Option<u32>>,
     /// Connects again when the WiFi is stuck
     keeper: Option<Keeper>,
     /// How the reconnection the user asked for ended
@@ -204,6 +212,12 @@ pub fn run(cfg: Config, hidden: bool) {
             return;
         }
         frame::center(hwnd, WIDTH, HEIGHT);
+        let mut cfg = cfg;
+        if cfg.crash_seen == 0 {
+            // What happened before the first start is not the business of this program.
+            cfg.crash_seen = events::now();
+            let _ = cfg.save();
+        }
         let state = Win::new(hwnd, cfg);
         WIN.set(Some(state));
         with(|w| {
@@ -262,6 +276,9 @@ fn run_job(hwnd: HWND, job: Job) {
                 });
             }
         }
+        Job::License => {
+            legal::show();
+        }
         Job::Menu => tray_menu(hwnd),
         Job::Close => {
             unsafe { DestroyWindow(hwnd) };
@@ -273,7 +290,8 @@ impl Win {
     fn new(hwnd: HWND, cfg: Config) -> Win {
         let posted = Arc::new(AtomicBool::new(false));
         let (flag, target) = (posted.clone(), hwnd as isize);
-        let app = App::new(cfg);
+        let mut app = App::new(cfg);
+        app.updates.installed = install::is_this();
         let worker = Worker::start(app.board.is_gigabyte(), app.elevated, move || {
             // One message on its way is enough.
             if !flag.swap(true, Ordering::AcqRel) {
@@ -291,6 +309,7 @@ impl Win {
             facts: Default::default(),
             looking: false,
             gcc: Default::default(),
+            updated: Default::default(),
             keeper: None,
             mended: Default::default(),
             devices: None,
@@ -417,6 +436,7 @@ impl Win {
             MSG_DISKS => self.disks_done(),
             MSG_CHECK => self.looked(),
             MSG_GCC => self.gcc_closed(),
+            MSG_UPDATED => self.update_ended(),
             MSG_REPAIR => self.repaired(),
             MSG_DEVICES => self.devices_found(),
             MSG_LOAD => self.load_done(),
@@ -768,6 +788,8 @@ impl Win {
                 Action::Open(what) => self.jobs.push_back(Job::Open(what)),
                 Action::CheckUpdates => self.check_updates(),
                 Action::CloseGcc => self.close_gcc(),
+                Action::Update => self.update(),
+                Action::License => self.jobs.push_back(Job::License),
                 Action::Settle => self.set_timer(T_SETTLE, 500, true),
                 Action::Reconnect => self.reconnect(),
                 Action::SpeedTest => {
@@ -881,6 +903,44 @@ impl Win {
     }
 
     // ------------------------------------------------------------ updates
+
+    /// Another process installs the new version. It asks this window to close, so
+    /// that only a failure is ever seen here.
+    fn update(&mut self) {
+        if std::mem::replace(&mut self.app.updates.busy, true) {
+            return;
+        }
+        let (slot, target, args) = (self.updated.clone(), self.hwnd as isize, self.app.cfg.arguments("--update"));
+        let spawned = std::thread::Builder::new().name("update".into()).stack_size(256 * 1024).spawn(move || {
+            let code = win::run_elevated_and_wait(&args, target as HWND);
+            *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(code);
+            unsafe { PostMessageW(target as HWND, MSG_UPDATED, 0, 0) };
+        });
+        self.app.updates.busy = spawned.is_ok();
+        self.redraw();
+    }
+
+    fn update_ended(&mut self) {
+        self.app.updates.busy = false;
+        let result = self.updated.lock().unwrap_or_else(|e| e.into_inner()).take();
+        match result {
+            // There was nothing newer after all.
+            Some(Some(0)) => self.check_updates(),
+            Some(None) => self.app.say(
+                t!(
+                    "Yönetici izni verilmedi, hiçbir şey değişmedi.",
+                    "Administrator rights were not granted; nothing was changed."
+                ),
+                true,
+            ),
+            Some(Some(code)) => {
+                let what = t!("Güncelleme kurulamadı.", "The update could not be installed.");
+                self.app.say(format!("{what} {}", update::reason(code).unwrap_or_default()), true);
+            }
+            None => {}
+        }
+        self.redraw();
+    }
 
     fn check_due(&self) -> bool {
         let old = unix_now().saturating_sub(self.app.cfg.last_check) >= DAY;

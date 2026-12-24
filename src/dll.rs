@@ -162,6 +162,11 @@ system_dll!(ole32, "ole32.dll", windows_sys::Win32::System::Com,
     CoUninitialize() -> () = ();
 );
 
+system_dll!(bcrypt, "bcrypt.dll", windows_sys::Win32::Security::Cryptography,
+    BCryptHash(how: BCRYPT_ALG_HANDLE, secret: *const u8, secret_size: u32, data: *const u8, size: u32,
+        out: *mut u8, out_size: u32) -> NTSTATUS = -1;
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,6 +182,7 @@ mod tests {
             iphlpapi::missing(),
             ole32::missing(),
             wevtapi::missing(),
+            bcrypt::missing(),
             ws2_32::missing(),
         ]
         .concat();

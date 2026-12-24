@@ -18,6 +18,10 @@ pub struct View {
     pub running: bool,
     /// Result of the last check.
     pub report: Option<Report>,
+    /// This is the installed copy, which can replace itself.
+    pub installed: bool,
+    /// The new version of the program is being installed.
+    pub busy: bool,
 }
 
 impl View {
@@ -188,7 +192,8 @@ pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
         return;
     };
 
-    let mut open = None;
+    let (mut open, mut update) = (None, false);
+    let (installed, busy) = (app.updates.installed, app.updates.busy);
     let heights = Heights::of(ui, report, r.w - 22.0);
     ui.scroll(id("update list", 0), r, heights.total(), |ui, mut b| {
         b.w -= 10.0;
@@ -205,10 +210,17 @@ pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
             ),
         };
         let newer = report.new_app().is_some();
-        let label = if newer { t!("İndir…", "Download…") } else { "GitHub" };
+        let label = match (newer, installed) {
+            _ if busy => t!("Güncelleniyor…", "Updating…"),
+            (true, true) => t!("Güncelle", "Update"),
+            (true, false) => t!("İndir…", "Download…"),
+            (false, _) => "GitHub",
+        };
+        ui.enabled = !busy;
         if row(ui, c.pad(18.0, 0.0), ("own", 0), mark, "GCC LITE", &line, ink, label, newer) {
-            open = Some(own::release_page());
+            if newer && installed { update = true } else { open = Some(own::release_page()) }
         }
+        ui.enabled = true;
         b.gap(GAP);
         let c = b.top(heights.bios);
         if let Some(url) = bios(ui, c, report, &app.board.model) {
@@ -220,6 +232,9 @@ pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
             open = Some(url);
         }
     });
+    if update {
+        app.act(Action::Update);
+    }
     if let Some(url) = open {
         app.act(Action::OpenUrl(url));
     }
@@ -431,7 +446,7 @@ mod tests {
     fn a_board_that_was_not_checked_is_not_up_to_date() {
         let summary = |bios| {
             let report = Report { bios, drivers: Ok(vec![]), app: Ok(None) };
-            View { running: false, report: Some(report) }.summary(&super::super::super::theme::DARK).0
+            View { report: Some(report), ..View::default() }.summary(&super::super::super::theme::DARK).0
         };
         let current = t!("Her şey güncel.", "Everything is up to date.");
         assert!(summary(Ok(None)).contains("GIGABYTE"));

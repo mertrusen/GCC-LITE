@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- **Updates:** the installed program replaces itself with one click. It downloads the new setup from GitHub, checks it and keeps your settings. This works from this version on, so 1.0.0 has to be updated by hand once.
+- **Setup:** says where it installs and that it switches off GCC's fan service. The license and the notices of the parts it contains come with every copy.
+- **Checkup:** sudden shutdowns from before the first start are no longer reported.
+- **Network:** the log of lost connections can be cleared.
+- **History:** shows one part at a time and opens with the processor.
+
 ## 1.0.0
 
 The first public version.

@@ -17,9 +17,11 @@ use crate::dll::ole32::{CoCreateInstance, CoInitializeEx, CoUninitialize};
 use crate::service::{self, Service};
 use crate::startup::{self, Start};
 use crate::win::{self, Root, Value, wide};
-use crate::{NAME, VERSION, background, instance};
+use crate::{NAME, VERSION, background, instance, legal};
 
 const EXE: &str = "gcc-lite.exe";
+/// The next version, while it is being installed
+pub const NEW: &str = "update.exe";
 const ENTRY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GCC LITE";
 
 /// What the setup window asks.
@@ -118,7 +120,7 @@ pub fn install(o: &Options, mut cfg: Config) -> io::Result<()> {
     Ok(())
 }
 
-fn need_administrator() -> io::Result<()> {
+pub fn need_administrator() -> io::Result<()> {
     if win::is_elevated() { Ok(()) } else { Err(io::Error::from_raw_os_error(ERROR_ACCESS_DENIED as i32)) }
 }
 
@@ -140,6 +142,7 @@ pub fn files() -> io::Result<()> {
             }
         }
     }
+    legal::write(&folder())?;
     if let Some(link) = start_menu_link() {
         shortcut(&link, &to)?;
     }
@@ -196,6 +199,9 @@ pub fn remove(cfg: &Config, settings: bool) -> io::Result<()> {
     if remove_file(&exe).is_err() {
         // The program that is being removed is this one.
         set_aside(&exe)?;
+    }
+    for name in [legal::FILE, NEW] {
+        let _ = remove_file(&folder().join(name));
     }
     remove_folder(&folder());
     if settings {

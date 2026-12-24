@@ -86,7 +86,7 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 ### Geçmiş
 
 - İşlemci, ekran kartı, bellek ve SSD'nin son bir dakikası, on dakikası ya da bir saati: kullanım, sıcaklık ve güç.
-- Tek parça ya da hepsi bir arada. Fareyi grafiğin üstüne getirince o saniyenin değerleri görünür.
+- Fareyi grafiğin üstüne getirince o saniyenin değerleri görünür.
 - İstersen pencere kapalıyken de kaydeder.
 
 </td>
@@ -109,7 +109,8 @@ GCC LITE, GIGABYTE Control Center'ın günlük işlerini Rust ile yazılmış te
 - BIOS'u ve sürücüleri GIGABYTE'ın kendi güncelleme listesiyle karşılaştırır.
 - Liste haftalarca geriden gelebildiği için yeni BIOS'u GIGABYTE'ın indirme sunucusunda da arar.
 - Emin olamadığında tahmin etmez, bunu açıkça söyler.
-- Bağlantılar tarayıcında açılır. Program kendisi hiçbir şey indirip kurmaz.
+- BIOS ve sürücüler tarayıcında açılır, program onları kendisi kurmaz.
+- GCC LITE'ın yeni sürümünü tek tuşla, ayarlarını koruyarak kurar.
 
 </td>
 </tr>
@@ -261,6 +262,8 @@ En yeni sürüm [sürümler sayfasında](https://github.com/mertrusen/GCC-LITE/r
 
 Windows 11'de denendi, Windows 10'da da çalışması beklenir. Fanlar ile işlemci ve bellek sıcaklığı yönetici izni ister. Kurulu program bu izni Windows açılırken alır, taşınabilir sürümde bunun için bir düğme vardır. Geri kalan her şey izinsiz çalışır.
 
+**Yeni sürümler** bu sayfadan gelir. Program haber verir; **Güncellemeler → Güncelle** yeni kurulumu GitHub'dan indirir, orada yayımlanan SHA-256 özetiyle karşılaştırır ve eskisinin üstüne kurar. Taşınabilir sürüm bunun yerine sürümler sayfasını açar.
+
 Kaldırmak için Windows'ta **Ayarlar → Uygulamalar** sayfasını kullan. Fanlar, programdan önceki ayarlarına döner.
 
 Dosyalar bu depodaki kaynaktan GitHub'ın sunucularında derlenir. İndirdiğin dosya için bunu şu komutla doğrulayabilirsin:
@@ -304,6 +307,7 @@ Hesap yoktur, kullanım verisi toplanmaz. Programın bağlandığı yerler:
 | --- | --- | --- |
 | `mb.download.gigabyte.com` | BIOS ve sürücü listeleri | Günde bir kez ya da **Şimdi denetle** düğmesiyle |
 | `api.github.com` | GCC LITE'ın yeni sürümü var mı | Yukarıdaki denetimle birlikte |
+| `github.com` | GCC LITE'ın yeni sürümü | Yalnızca **Güncelle** düğmesine basınca |
 | Modemin ve `1.1.1.1` | Ping | Gecikme ölçümü açıkken; bir de takılan WiFi'yi onarma özelliğini açarsan |
 | Ev ağındaki cihazlar | Cihaz listesi ve adları | O sayfa açıkken; yeni cihaz uyarısını açarsan beş dakikada bir |
 | `speed.cloudflare.com` | Hız testi, en çok 2 GB | Yalnızca sen başlatınca |
@@ -334,6 +338,6 @@ Testleri `cargo test` çalıştırır. Testler sahte çipler kullanır, donanım
 
 ## Lisans
 
-[MIT](LICENSE)
+GCC LITE ücretsiz ve açık kaynaktır ([MIT](LICENSE)): isteyen kullanır, değiştirir ve paylaşır. Derlenmiş program Rust standart kitaplığından, windows-sys'ten ve mingw-w64'ten parçalar da içerir. Bunların bildirimleri [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) dosyasındadır ve her kopyayla birlikte gelir.
 
-GCC LITE'ın GIGABYTE ile bağlantısı yoktur; GIGABYTE tarafından onaylanmaz ve desteklenmez. GIGABYTE, AORUS ve GIGABYTE Control Center, GIGA-BYTE Technology Co., Ltd. şirketinin adları ve markalarıdır. Bu depoda GIGABYTE'a ait kod, görsel ya da dosya yoktur.
+GCC LITE'ın GIGABYTE ile bağlantısı yoktur; GIGABYTE tarafından onaylanmaz ve desteklenmez. GIGABYTE, AORUS ve GIGABYTE Control Center, GIGA-BYTE Technology Co., Ltd. şirketinin adları ve markalarıdır. Bu depoda GIGABYTE'a ait kod ya da görsel yoktur. `src/hw` içindeki fan ve ışık tabloları, GIGABYTE Control Center'ın kart listelerinden alınan bilgileri içerir.

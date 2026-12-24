@@ -625,16 +625,16 @@ fn pictures() {
                 a.now += 6000;
             });
             // The lower end of long pages
-            for (name, page, mouse, part) in [
-                ("history", Page::System, (760.0, 480.0), 0),
-                ("history-one", Page::System, (760.0, 480.0), 1),
-                ("history-ssd", Page::System, (0.0, 0.0), 4),
-                ("settings-end", Page::Settings, (0.0, 0.0), 0),
+            for (name, page, mouse, part, long) in [
+                ("history", Page::System, (760.0, 480.0), system::CPU, false),
+                ("history-long", Page::System, (760.0, 480.0), system::CPU, true),
+                ("history-ssd", Page::System, (0.0, 0.0), system::SSD, false),
+                ("settings-end", Page::Settings, (0.0, 0.0), 0, false),
             ] {
                 let mut a = demo();
                 (a.cfg.theme, a.page) = (theme, page);
-                system::tests::fill_for(&mut a, if part == 1 { 700 } else { 61 });
-                (a.system.shown.span, a.system.shown.part) = (usize::from(part == 1), part);
+                system::tests::fill_for(&mut a, if long { 700 } else { 61 });
+                (a.system.shown.span, a.system.shown.part) = (usize::from(long), part);
                 render(&mut a, w, h, 1.0);
                 for _ in 0..12 {
                     a.frame(Input { x: 600.0, y: 300.0, wheel: -1.0, ..Input::default() });
@@ -892,7 +892,7 @@ fn draws_in_every_state(page: Page) {
         &|a| {
             a.wifi.looked = true;
             a.wifi.push(None, 0);
-            a.updates = updates::View { running: true, report: None };
+            a.updates = updates::View { running: true, ..updates::View::default() };
         },
         &|a| {
             unknown_board(a);
@@ -904,6 +904,7 @@ fn draws_in_every_state(page: Page) {
             let r = a.updates.report.as_mut().unwrap();
             r.drivers = Ok((0..40).map(|i| item(&format!("Driver {i}"), None, "1.0", News::NotInstalled)).collect());
             r.app = Ok(Some("9.9.9".into()));
+            (a.updates.installed, a.updates.busy) = (true, true);
         },
     ];
     for prepare in states {
@@ -933,6 +934,53 @@ fn every_bios_verdict_is_drawn() {
         a.updates.report.as_mut().unwrap().bios = Ok(Some(f));
         render(&mut a, 1000, 660, 1.0);
     }
+}
+
+/// Clicks once on everything there is, and collects what the program would do.
+fn click_everything(prepare: impl Fn(&mut App)) -> Vec<Action> {
+    let mut all = Vec::new();
+    for n in 0..120 {
+        let mut a = demo();
+        prepare(&mut a);
+        render(&mut a, 1060, 700, 1.0);
+        let Some((x, y)) = a.mem.spot(n) else { break };
+        a.actions.clear();
+        for (down, pressed, released) in [(true, true, false), (false, false, true)] {
+            a.frame(Input { x, y, down, pressed, released, ..Input::default() });
+        }
+        all.append(&mut a.actions);
+    }
+    all
+}
+
+#[test]
+fn only_the_installed_copy_updates_itself() {
+    let updates = |installed: bool, busy: bool, new: Option<&str>| {
+        let all = click_everything(|a| {
+            a.page = Page::Updates;
+            (a.updates.installed, a.updates.busy) = (installed, busy);
+            a.updates.report.as_mut().unwrap().app = Ok(new.map(Into::into));
+        });
+        let own = |a: &Action| matches!(a, Action::OpenUrl(u) if *u == crate::net::app::release_page());
+        (all.iter().any(|a| matches!(a, Action::Update)), all.iter().any(own))
+    };
+    assert_eq!(updates(true, false, Some("9.9.9")), (true, false));
+    assert_eq!(updates(true, true, Some("9.9.9")), (false, false), "it is at work already");
+    assert_eq!(updates(false, false, Some("9.9.9")), (false, true));
+    assert_eq!(updates(true, false, None), (false, true));
+}
+
+#[test]
+fn a_cleared_list_of_losses_stays_empty() {
+    let mut a = demo();
+    losses(&mut a);
+    (a.page, a.wifi.tab) = (Page::Wifi, Tab::Drops);
+    let past = a.wifi.past.clone().flatten().unwrap();
+    assert_eq!(past.after(0).len(), past.drops.len());
+    assert_eq!(past.after(past.drops[1].at).len(), 1, "a later one is shown");
+    a.cfg.drops_seen = past.now;
+    assert!(past.after(a.cfg.drops_seen).is_empty());
+    render(&mut a, 1060, 700, 1.0);
 }
 
 /// Random numbers that are the same in every run.

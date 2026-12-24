@@ -96,8 +96,11 @@ pub struct Config {
     pub gcc_off: bool,
     /// This program keeps GCC from starting with Windows
     pub gcc_start_off: bool,
-    /// The sudden end of Windows that was read and put aside
+    /// Sudden ends of Windows up to this moment are not shown: they were read, or
+    /// happened before the first start of this program
     pub crash_seen: u64,
+    /// The same for the losses of the WiFi connection, after the list was cleared
+    pub drops_seen: u64,
     /// Connect again when the WiFi is stuck, and when that was done
     pub wifi_repair: bool,
     pub repairs: Vec<Repair>,
@@ -149,6 +152,7 @@ impl Config {
             gcc_off: false,
             gcc_start_off: false,
             crash_seen: 0,
+            drops_seen: 0,
             wifi_repair: false,
             repairs: Vec::new(),
             device_alert: false,
@@ -351,6 +355,7 @@ impl Config {
             ("app", "gcc_off") => self.gcc_off = on,
             ("app", "gcc_start_off") => self.gcc_start_off = on,
             ("app", "crash_seen") => self.crash_seen = value.parse().unwrap_or(0),
+            ("app", "drops_seen") => self.drops_seen = value.parse().unwrap_or(0),
             ("app", "wifi_game") => self.wifi_game = on,
             ("app", "wifi_repair") => self.wifi_repair = on,
             ("app", "repairs") => self.repairs = value.split(',').filter_map(Repair::from).take(REPAIRS_MAX).collect(),
@@ -458,6 +463,7 @@ impl Config {
         line(&mut s, "gcc_off", flag(self.gcc_off));
         line(&mut s, "gcc_start_off", flag(self.gcc_start_off));
         line(&mut s, "crash_seen", &self.crash_seen.to_string());
+        line(&mut s, "drops_seen", &self.drops_seen.to_string());
         line(&mut s, "wifi_game", flag(self.wifi_game));
         line(&mut s, "wifi_repair", flag(self.wifi_repair));
         if !self.repairs.is_empty() {
@@ -616,6 +622,7 @@ mod tests {
         c.tray_hint = true;
         c.bios = "F13e".into();
         (c.wifi_repair, c.device_alert, c.gcc_start_off, c.crash_seen) = (true, true, true, 134_000_000);
+        c.drops_seen = 135_000_000;
         c.repairs = vec![Repair { at: 134_000_000, back: Some(6) }, Repair { at: 135_000_000, back: None }];
         c.devices = vec![[4, 0, 0, 0, 0, 1], [0xDE, 1, 2, 3, 4, 5]];
         let curve = Curve::preset(Preset::Silent, Role::Case);

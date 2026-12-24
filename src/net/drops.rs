@@ -37,6 +37,13 @@ pub struct Past {
     pub now: u64,
 }
 
+impl Past {
+    /// Those that came after a moment
+    pub fn after(&self, at: u64) -> &[Drop] {
+        &self.drops[..self.drops.partition_point(|d| d.at > at)]
+    }
+}
+
 /// `None` if there is no such log.
 pub fn read() -> Option<Past> {
     let query = w!("*[System[(EventID=8001 or EventID=8003) and TimeCreated[timediff(@SystemTime) <= 2592000000]]]");

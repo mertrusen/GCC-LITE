@@ -99,7 +99,7 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 ### History
 
 - Load, temperature and power of the processor, graphics card, memory and SSD over the last minute, ten minutes or hour.
-- One part or all of them together. Point at the graph to read the values of that second.
+- Point at the graph to read the values of that second.
 - Can go on recording while the window is closed.
 
 </td>
@@ -122,7 +122,8 @@ GCC LITE does the everyday jobs of GIGABYTE Control Center in a single small pro
 - Compares BIOS and drivers with GIGABYTE's own update list.
 - Also looks for a newer BIOS on GIGABYTE's download server, because the list can trail by weeks.
 - When it cannot tell for certain, it says so instead of guessing.
-- Links open in your browser. The program never downloads or installs anything itself.
+- BIOS and drivers open in your browser. The program never installs them itself.
+- Installs new versions of GCC LITE with one click and keeps your settings.
 
 </td>
 </tr>
@@ -281,6 +282,8 @@ Get the newest version from the [release page](https://github.com/mertrusen/GCC-
 
 Tested on Windows 11; Windows 10 is expected to work. Fans, and the temperatures of the processor and the memory, need administrator rights. The installed program gets them when Windows starts; the portable one has a button for it. Everything else works without.
 
+**New versions** come from this page. The program tells you about them, and **Updates → Update** downloads the new setup from GitHub, checks it against the SHA-256 published there and installs it over the old version. The portable copy opens the release page instead.
+
 To remove the program, use **Settings → Apps** in Windows. The fans get the settings back they had before.
 
 The files are built on GitHub's servers from the source in this repository. This command proves it for a downloaded file:
@@ -324,6 +327,7 @@ There is no account, and no usage data is collected. The program connects to:
 | --- | --- | --- |
 | `mb.download.gigabyte.com` | Lists of BIOS versions and drivers | Once a day, or when you press **Check now** |
 | `api.github.com` | Whether there is a new version of GCC LITE | Together with the check above |
+| `github.com` | The new version of GCC LITE | Only when you press **Update** |
 | Your router and `1.1.1.1` | Pings | While the latency test is open, and for the repair of a stuck WiFi if you switch it on |
 | Devices in your home network | The list of devices and their names | While that page is open, and every five minutes if you switch on the alert for new devices |
 | `speed.cloudflare.com` | The speed test, up to 2 GB | Only when you start it |
@@ -362,6 +366,6 @@ The only dependency is Microsoft's [windows-sys](https://crates.io/crates/window
 
 ## License
 
-[MIT](LICENSE)
+GCC LITE is free and open source under the [MIT License](LICENSE): everybody may use, change and share it. The finished program also contains parts of the Rust standard library, windows-sys and mingw-w64; their notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) and come with every copy.
 
-GCC LITE is not affiliated with, endorsed by or supported by GIGABYTE. GIGABYTE, AORUS and GIGABYTE Control Center are names and trademarks of GIGA-BYTE Technology Co., Ltd. This repository contains no code, pictures or files from GIGABYTE.
+GCC LITE is not affiliated with, endorsed by or supported by GIGABYTE. GIGABYTE, AORUS and GIGABYTE Control Center are names and trademarks of GIGA-BYTE Technology Co., Ltd. This repository contains no code or pictures from GIGABYTE. The tables of fan headers and light zones in `src/hw` hold facts that were taken from the board lists of GIGABYTE Control Center.

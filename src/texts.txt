@@ -1654,13 +1654,6 @@ es Historial
 pt Histórico
 de Verlauf
 
-All
-zh 全部
-ru Все
-es Todo
-pt Tudo
-de Alle
-
 Starting to measure…
 zh 即将开始测量…
 ru Начинаем измерение…
@@ -2886,13 +2879,6 @@ es Esta unidad necesita atención: {0}
 pt Esta unidade precisa de atenção: {0}
 de Dieses Laufwerk braucht Aufmerksamkeit: {0}
 
-No sudden shutdown in the last 7 days
-zh 最近 7 天没有意外关机
-ru За последние 7 дней не было внезапных выключений
-es Sin apagados repentinos en los últimos 7 días
-pt Nenhum desligamento repentino nos últimos 7 dias
-de Kein plötzliches Ausschalten in den letzten 7 Tagen
-
 The computer went off suddenly
 zh 电脑曾突然关机
 ru Компьютер внезапно выключился
@@ -3649,13 +3635,6 @@ es Abre el programa otra vez para verlo. Sin avisos.
 pt Abra o programa de novo para vê-lo. Sem avisos.
 de Programm erneut öffnen, um es zu sehen. Keine Hinweise.
 
-Not affiliated with GIGABYTE. You change hardware settings at your own risk.
-zh 与技嘉无关。更改硬件设置的风险由您自行承担。
-ru Не связано с GIGABYTE. Настройки оборудования вы меняете на свой риск.
-es Sin relación con GIGABYTE. Cambias los ajustes del hardware bajo tu responsabilidad.
-pt Sem vínculo com a GIGABYTE. Você altera o hardware por sua conta e risco.
-de Keine Verbindung zu GIGABYTE. Hardware-Einstellungen änderst du auf eigenes Risiko.
-
 The test could not be completed. Check your connection.
 zh 测试未能完成。请检查网络连接。
 ru Тест не удалось завершить. Проверьте подключение.
@@ -3928,3 +3907,66 @@ ru Сервер теста сейчас отказывает.
 es El servidor de la prueba no acepta peticiones ahora.
 pt O servidor do teste está recusando agora.
 de Der Testserver lehnt gerade ab.
+
+No new sudden shutdown
+zh 没有新的意外关机
+ru Новых внезапных выключений нет
+es Sin nuevos apagados repentinos
+pt Nenhum novo desligamento repentino
+de Kein neues plötzliches Ausschalten
+
+Clear
+zh 清除
+ru Очистить
+es Borrar
+pt Limpar
+de Leeren
+
+License
+zh 许可证
+ru Лицензия
+es Licencia
+pt Licença
+de Lizenz
+
+Folder:
+zh 文件夹：
+ru Папка:
+es Carpeta:
+pt Pasta:
+de Ordner:
+
+Free and open source (MIT), without warranty.
+zh 免费开源软件（MIT），不提供担保。
+ru Бесплатно, открытый код (MIT), без гарантий.
+es Gratis y de código abierto (MIT), sin garantía.
+pt Gratuito e de código aberto (MIT), sem garantia.
+de Kostenlos und quelloffen (MIT), ohne Garantie.
+
+Switches off GCC's fan service; removing switches it on again.
+zh 会关闭 GCC 的风扇服务，卸载后恢复。
+ru Служба вентиляторов GCC отключится, после удаления вернётся.
+es Apaga el servicio de ventiladores de GCC; al quitarlo, vuelve.
+pt Desliga o serviço de ventoinhas do GCC; ao remover, ele volta.
+de Schaltet den Lüfterdienst von GCC aus, beim Entfernen wieder an.
+
+Free and open source. Not affiliated with GIGABYTE. You change hardware settings at your own risk.
+zh 免费开源。与技嘉没有关联。更改硬件设置的风险由你自行承担。
+ru Бесплатно, с открытым кодом. Не связано с GIGABYTE. Настройки оборудования вы меняете на свой риск.
+es Gratis y de código abierto. Sin relación con GIGABYTE. Cambias los ajustes del hardware bajo tu responsabilidad.
+pt Gratuito e de código aberto. Sem vínculo com a GIGABYTE. Você altera o hardware por sua conta e risco.
+de Kostenlos und quelloffen. Nicht mit GIGABYTE verbunden. Hardware-Einstellungen änderst du auf eigene Gefahr.
+
+Updating…
+zh 正在更新…
+ru Обновление…
+es Actualizando…
+pt Atualizando…
+de Wird aktualisiert…
+
+The update could not be installed.
+zh 无法安装更新。
+ru Не удалось установить обновление.
+es No se pudo instalar la actualización.
+pt Não foi possível instalar a atualização.
+de Das Update konnte nicht installiert werden.

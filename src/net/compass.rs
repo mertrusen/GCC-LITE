@@ -28,7 +28,7 @@ impl Reading {
     }
 
     pub fn average(&self) -> Option<f32> {
-        (self.n > 0).then(|| self.sum as f32 / self.n as f32)
+        (self.n > 0).then_some(self.sum as f32 / self.n as f32)
     }
 }
 

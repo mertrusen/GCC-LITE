@@ -4,7 +4,7 @@ use super::super::gfx::{Font, Rect, lerp, rect};
 use super::super::kit::{Look, Ui, icon, id};
 use super::super::{Action, App};
 use crate::lang::{self, Lang, fill};
-use crate::net::drops::{Cause, DAY, Drop, Past, date};
+use crate::net::drops::{Cause, DAY, Drop, date};
 use crate::net::repair::Repair;
 use crate::t;
 
@@ -33,7 +33,9 @@ pub fn draw(app: &mut App, ui: &mut Ui, mut r: Rect) {
         let h = ui.note_height(r.w, text, 0.0);
         return ui.note(r.top(h), icon::INFO, text, false, 0.0);
     };
-    let lost: Vec<&Drop> = past.drops.iter().filter(|d| d.cause == Cause::Lost).collect();
+    let cleared = app.cfg.drops_seen;
+    let drops = past.after(cleared);
+    let lost: Vec<&Drop> = drops.iter().filter(|d| d.cause == Cause::Lost).collect();
     let week = lost.iter().filter(|d| past.now.saturating_sub(d.at) < 7 * DAY).count();
     let (mark, text, warn) = if week >= 5 {
         (
@@ -52,17 +54,27 @@ pub fn draw(app: &mut App, ui: &mut Ui, mut r: Rect) {
     let h = ui.note_height(r.w, text, 0.0);
     ui.note(r.top(h), mark, text, warn, 0.0);
     r.gap(14.0);
-    days(ui, r.top(150.0), past, &lost);
+    days(ui, r.top(150.0), past.since.map(|s| s.max(cleared)), past.now, &lost);
     r.gap(14.0);
 
     ui.card(r);
     let mut b = r.pad(18.0, 12.0);
-    ui.text(b.top(28.0), t!("Ne zaman koptu?", "When was it lost?"), Font::Title, p.text);
-    if past.drops.is_empty() {
+    let mut head = b.top(36.0);
+    if !drops.is_empty() {
+        let label = t!("Temizle", "Clear");
+        let w = ui.button_width("", label);
+        if ui.button(head.take_right(w), id("clear", 0), "", label, Look::Normal) {
+            app.cfg.drops_seen = past.now;
+            app.actions.push(Action::Save);
+        }
+    }
+    ui.text(rect(head.x, head.y, head.w, 28.0), t!("Ne zaman koptu?", "When was it lost?"), Font::Title, p.text);
+    if drops.is_empty() {
         return ui.center(b, t!("Kayıtta hiç kopma yok.", "There is no loss in the log."), Font::Body, p.dim);
     }
     const ROW: f32 = 46.0;
-    let shown = &past.drops[..past.drops.len().min(200)];
+    b.gap(6.0);
+    let shown = &drops[..drops.len().min(200)];
     ui.scroll(id("losses", 0), b, ROW * shown.len() as f32, |ui, mut r| {
         for d in shown {
             let mut row = r.top(ROW);
@@ -142,7 +154,7 @@ fn repair(app: &mut App, ui: &mut Ui, r: Rect) {
 }
 
 /// One bar for each day.
-fn days(ui: &mut Ui, r: Rect, past: &Past, lost: &[&Drop]) {
+fn days(ui: &mut Ui, r: Rect, since: Option<u64>, now: u64, lost: &[&Drop]) {
     let p = ui.p;
     ui.card(r);
     let mut b = r.pad(18.0, 14.0);
@@ -151,12 +163,12 @@ fn days(ui: &mut Ui, r: Rect, past: &Past, lost: &[&Drop]) {
     side.gap(14.0);
     ui.text(side.top(44.0), &lost.len().to_string(), Font::Huge, if lost.len() > 9 { p.warn } else { p.text });
     ui.text(side.top(22.0), t!("kopma", "losses"), Font::Body, p.dim);
-    if let Some(since) = past.since.filter(|s| past.now.saturating_sub(*s) < (DAYS as u64 - 1) * DAY) {
+    if let Some(since) = since.filter(|s| now.saturating_sub(*s) < (DAYS as u64 - 1) * DAY) {
         let text = fill(t!("Kaydın başı: {0}", "Log starts: {0}"), &[&day(since)]);
         ui.text(side.top(22.0), &text, Font::Small, p.dim);
     }
     b.left(14.0);
-    let today = past.now / DAY;
+    let today = now / DAY;
     let mut count = [0u32; DAYS];
     for d in lost {
         if let Some(n) = usize::try_from(today.saturating_sub(d.at / DAY)).ok().filter(|&n| n < DAYS) {
@@ -172,7 +184,7 @@ fn days(ui: &mut Ui, r: Rect, past: &Past, lost: &[&Drop]) {
         ui.text(rect(left.x, y - 9.0, 22.0, 18.0), &v.to_string(), Font::Small, p.dim);
     }
     let w = b.w / DAYS as f32;
-    let known = past.since.map(|s| today.saturating_sub(s / DAY) as usize);
+    let known = since.map(|s| today.saturating_sub(s / DAY) as usize);
     for (i, &n) in count.iter().enumerate() {
         let x = b.x + w * i as f32;
         let ago = DAYS - 1 - i;
@@ -184,7 +196,7 @@ fn days(ui: &mut Ui, r: Rect, past: &Past, lost: &[&Drop]) {
             ui.c.round(rect(x + w * 0.18, b.bottom() - 3.0, w * 0.64, 3.0), 1.5, p.good);
         }
         if ago.is_multiple_of(7) {
-            let at = past.now - ago as u64 * DAY;
+            let at = now - ago as u64 * DAY;
             ui.center(rect(x + w / 2.0 - 30.0, foot.y, 60.0, 20.0), &day(at), Font::Small, p.dim);
         }
     }

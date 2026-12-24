@@ -182,11 +182,17 @@ fn about(app: &mut App, ui: &mut Ui, r: Rect) {
     if ui.button(head.take_right(w), id("folder", 0), "", label, Look::Normal) {
         app.act(Action::OpenFolder);
     }
+    head.take_right(8.0);
+    let label = t!("Açık kaynak", "License");
+    let w = ui.button_width("", label);
+    if ui.button(head.take_right(w), id("license", 0), "", label, Look::Normal) {
+        app.act(Action::License);
+    }
     ui.text(head, &format!("{NAME} {VERSION}"), Font::Title, p.text);
     b.gap(10.0);
     let text = t!(
-        "GIGABYTE ile bağlantısı yoktur. Donanım ayarlarını değiştirmek kendi sorumluluğundadır.",
-        "Not affiliated with GIGABYTE. You change hardware settings at your own risk."
+        "Ücretsiz ve açık kaynak. GIGABYTE ile bağlantısı yoktur. Donanım ayarlarını değiştirmek kendi sorumluluğundadır.",
+        "Free and open source. Not affiliated with GIGABYTE. You change hardware settings at your own risk."
     );
     ui.c.paragraph(b, text, Font::Small, p.dim);
 }

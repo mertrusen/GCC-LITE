@@ -58,6 +58,16 @@ jobs:
       # Installs, opens, updates and removes it on this server
       - run: tools/try-setup.ps1 target/release/gcc-lite.exe setup-pictures
         shell: powershell
+      # The same program with an old number has to replace itself with the latest release
+      - name: Build it as an older version
+        run: |
+          $toml = Get-Content Cargo.toml -Raw
+          ([regex]'(?m)^version = ".+"').Replace($toml, 'version = "0.0.1"', 1) | Set-Content Cargo.toml -NoNewline
+          cargo build --release
+      - run: tools/try-update.ps1 target/release/gcc-lite.exe
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

@@ -12,6 +12,7 @@ mod hw;
 mod install;
 mod instance;
 mod lang;
+mod legal;
 mod lights;
 mod memory;
 mod net;
@@ -21,6 +22,7 @@ mod service;
 mod startup;
 mod system;
 mod ui;
+mod update;
 mod win;
 mod worker;
 
@@ -53,9 +55,12 @@ fn main() -> ExitCode {
     if has("--close-gcc") {
         finish(rivals::close_gcc().map(drop));
     }
-    // The setup window starts these two with administrator rights.
+    // The windows start these with administrator rights.
     if has("--install") {
         finish(install::install(&Options::parse(&args), cfg));
+    }
+    if has("--update") {
+        finish(update::run(&cfg));
     }
     if has("--uninstall") && has("--quiet") {
         finish(install::remove(&cfg, has("--settings")));

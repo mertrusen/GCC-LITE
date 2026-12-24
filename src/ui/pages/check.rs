@@ -284,7 +284,7 @@ impl App {
     fn about_crashes(&self, all: &mut Vec<Finding>) {
         let Some(facts) = &self.check.facts else { return };
         let Some(crash) = facts.crash.filter(|c| c.at > self.cfg.crash_seen) else {
-            return all.push(Finding::good(t!("Son 7 günde ani kapanma yok", "No sudden shutdown in the last 7 days")));
+            return all.push(Finding::good(t!("Yeni ani kapanma yok", "No new sudden shutdown")));
         };
         let (d, m, hour, minute) = events::date(crash.at);
         let when = format!("{} {hour:02}:{minute:02}", day(m, d));

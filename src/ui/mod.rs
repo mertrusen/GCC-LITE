@@ -111,6 +111,9 @@ pub enum Action {
     SpeedTest,
     /// The gaming mode of the WiFi was switched
     GameMode,
+    /// Install the latest release
+    Update,
+    License,
     SetStart(Start),
     /// Open the window that installs the program
     Setup,

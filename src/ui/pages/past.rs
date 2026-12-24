@@ -235,13 +235,11 @@ pub fn text(what: Value, v: f32) -> String {
     }
 }
 
-/// What the large graph shows.
+/// What the large graph shows. It starts with the processor.
 #[derive(Default)]
 pub struct Shown {
     pub span: usize,
-    /// 0 for everything, else the part + 1
     pub part: usize,
-    value: usize,
     /// Where it was drawn
     pub area: Rect,
 }
@@ -304,42 +302,21 @@ pub fn card(app: &mut App, ui: &mut Ui, r: Rect) {
     }
     b.gap(10.0);
     let mut row = b.top(34.0);
-    let names = [t!("Hepsi", "All"), part_name(CPU), part_name(GPU), part_name(RAM), part_name(SSD)];
-    let one = app.system.shown.part.checked_sub(1);
-    let w = (row.w * 0.6).min(500.0);
+    let w = (row.w * 0.6).min(460.0);
+    let names = [CPU, GPU, RAM, SSD].map(part_name);
     if let Some(n) = ui.segment(row.left(w), "past part", &names, Some(app.system.shown.part)) {
         app.system.shown.part = n;
-    }
-    if one.is_none() {
-        let w = (row.w - 14.0).min(330.0);
-        let at = app.system.shown.value;
-        if let Some(n) = ui.segment(row.take_right(w), "past value", &VALUES.map(value_name), Some(at)) {
-            app.system.shown.value = n;
-        }
     }
     b.gap(12.0);
 
     let v = &app.system;
     let shown = &v.shown;
-    let parts: &[usize] = &[CPU, GPU, RAM, SSD];
-    let has = |what: Value, part: usize| v.log.moments.iter().any(|m| m.get(what, part).is_some());
+    let part = shown.part;
+    let has = |what: Value| v.log.moments.iter().any(|m| m.get(what, part).is_some());
     // What is drawn, and in which colour
-    let lines: Vec<(Value, usize, u32, &str)> = match one {
-        None => {
-            let what = VALUES[shown.value];
-            let all = parts.iter().filter(|&&q| what != Value::Watt || q < RAM);
-            all.map(|&q| (what, q, inks(q, p.dark).0, part_name(q))).collect()
-        }
-        Some(q) => {
-            let ink = [inks(q, p.dark).0, p.warn, p.text];
-            VALUES
-                .iter()
-                .zip(ink)
-                .filter(|(v, _)| **v == Value::Busy || has(**v, q))
-                .map(|(&v, i)| (v, q, i, value_name(v)))
-                .collect()
-        }
-    };
+    let inks = [inks(part, p.dark).0, p.warn, p.text];
+    let lines: Vec<(Value, u32)> =
+        VALUES.into_iter().zip(inks).filter(|&(what, _)| what == Value::Busy || has(what)).collect();
     let to = v.log.last().map_or(app.now, |m| m.at);
     let have = v.log.moments.front().map_or(0, |m| to.saturating_sub(m.at));
     let span = fitting(SPANS[shown.span], have);
@@ -348,61 +325,42 @@ pub fn card(app: &mut App, ui: &mut Ui, r: Rect) {
     let now = v.log.last();
     let times = b.take_bottom(20.0);
     let ink_line = |i: usize| lerp(p.card, p.border, if i == 0 { 1.0 } else { 0.65 });
-    // Everything together shares one scale. The values of one part have a lane each,
-    // so that their lines never cross.
-    let lanes = if one.is_some() { lines.len() } else { 1 };
-    let h = (b.h - LANE_GAP * (lanes - 1) as f32) / lanes as f32;
+    // Each value has a lane of its own, so that the lines never cross.
+    let h = (b.h - LANE_GAP * (lines.len() - 1) as f32) / lines.len() as f32;
     let mut whole = Rect::default();
-    let mut marks: Vec<(Frame, Value, usize, u32)> = Vec::new();
-    for lane in 0..lanes {
+    let mut marks: Vec<(Frame, Value, u32)> = Vec::new();
+    for (lane, &(what, ink)) in lines.iter().enumerate() {
         let mut c = b.top(h);
         b.gap(LANE_GAP);
-        let group = if one.is_some() { &lines[lane..=lane] } else { &lines[..] };
         let mut head = c.top(22.0);
         head.left(SCALE);
-        if let (&[(what, part, _, _)], true) = (group, one.is_some())
-            && let Some(last) = now.and_then(|m| m.get(what, part))
-        {
+        if let Some(last) = now.and_then(|m| m.get(what, part)) {
             let most = text(what, v.log.highest(what, &[part], from));
             let say = fill(t!("şimdi {0}  ·  en çok {1}", "now {0}  ·  highest {1}"), &[&text(what, last), &most]);
             let w = ui.c.measure(&say, Font::Small) + 4.0;
             ui.right(head.take_right(w), &say, Font::Small, p.dim);
         }
-        for &(_, _, ink, name) in group {
-            let w = ui.c.measure(name, Font::Small);
-            let c = head.left(w + 34.0);
-            ui.c.round(rect(c.x, c.y + 8.0, 12.0, 4.0), 2.0, ink);
-            ui.text(rect(c.x + 18.0, c.y, w + 4.0, 20.0), name, Font::Small, p.text);
-        }
-        let what = group.first().map_or(Value::Busy, |l| l.0);
-        let top = if what == Value::Watt {
-            let of: Vec<usize> = group.iter().map(|l| l.1).collect();
-            round_up(v.log.highest(what, &of, from))
-        } else {
-            100.0
-        };
+        ui.c.round(rect(head.x, head.y + 8.0, 12.0, 4.0), 2.0, ink);
+        ui.text(rect(head.x + 18.0, head.y, head.w - 18.0, 20.0), value_name(what), Font::Small, p.text);
+        let top = if what == Value::Watt { round_up(v.log.highest(what, &[part], from)) } else { 100.0 };
         let area = rect(c.x + SCALE, c.y + 6.0, c.w - SCALE - 8.0, c.h - 14.0);
-        let parts = if one.is_some() { 2 } else { 4 };
-        for i in 0..=parts {
-            let y = area.bottom() - area.h * i as f32 / parts as f32;
+        for i in 0..=2 {
+            let y = area.bottom() - area.h * i as f32 / 2.0;
             ui.c.fill(rect(area.x, y, area.w, 1.0 / ui.c.scale), ink_line(i));
-            let label = text(what, top * i as f32 / parts as f32);
+            let label = text(what, top * i as f32 / 2.0);
             ui.right(rect(c.x, y - 9.0, SCALE - 8.0, 18.0), &label, Font::Small, p.dim);
         }
         ui.c.set_clip(Some(area.inset(-1.0).overlap(v.view)));
         // Over a longer time the line follows the mean of some seconds. What was
-        // measured shows through behind it, if it is alone.
+        // measured shows through behind it.
         let step = if span <= SPANS[0] { 1.0 } else { CALM };
         let frame = Frame { area, from, to, top, step };
-        for &(what, part, ink, _) in group {
-            if step > 1.0 && one.is_some() {
-                let all = Frame { step: 1.0, ..frame };
-                all.draw(ui, &v.log, (what, part), (lerp(p.card, ink, 0.30), 1.0, 0.0));
-            }
-            let under = if one.is_some() { if p.dark { 0.20 } else { 0.15 } } else { 0.0 };
-            frame.draw(ui, &v.log, (what, part), (ink, 2.0, under));
-            marks.push((frame, what, part, ink));
+        if step > 1.0 {
+            let all = Frame { step: 1.0, ..frame };
+            all.draw(ui, &v.log, (what, part), (lerp(p.card, ink, 0.30), 1.0, 0.0));
         }
+        frame.draw(ui, &v.log, (what, part), (ink, 2.0, if p.dark { 0.20 } else { 0.15 }));
+        marks.push((frame, what, ink));
         ui.c.set_clip(Some(v.view));
         whole = if lane == 0 { area } else { rect(area.x, whole.y, area.w, area.bottom() - whole.y) };
     }
@@ -421,12 +379,12 @@ pub fn card(app: &mut App, ui: &mut Ui, r: Rect) {
     let mouse = Frame { area: whole, from, to, top: 100.0, step: 1.0 };
     if let Some((m, x)) = mouse.under(&v.log, v.mouse).filter(|_| v.live == Some(LARGE)) {
         ui.c.fill(rect(x - 0.5 / ui.c.scale, whole.y, 1.0 / ui.c.scale, whole.h), p.faint);
-        for (frame, what, part, ink) in &marks {
+        for &(frame, what, ink) in &marks {
             // On the line that is seen: the mean, or what was measured
-            let at = m.get(*what, *part).and_then(|_| frame.height(&v.log, (*what, *part), x));
-            frame.mark(ui, x, at.map(|v| (v, *ink)).as_slice());
+            let at = m.get(what, part).and_then(|_| frame.height(&v.log, (what, part), x));
+            frame.mark(ui, x, at.map(|v| (v, ink)).as_slice());
         }
-        bubble(ui, whole, x, m, app.now, one);
+        bubble(ui, whole, x, m, app.now, part);
     }
     app.system.shown.area = whole;
 }
@@ -435,11 +393,9 @@ pub fn card(app: &mut App, ui: &mut Ui, r: Rect) {
 pub const LARGE: usize = 4;
 
 /// All values of one moment, next to it.
-fn bubble(ui: &mut Ui, area: Rect, x: f32, m: &Moment, now: u64, one: Option<usize>) {
+fn bubble(ui: &mut Ui, area: Rect, x: f32, m: &Moment, now: u64, part: usize) {
     let p = ui.p;
-    let parts: Vec<usize> = one.map_or(vec![CPU, GPU, RAM, SSD], |q| vec![q]);
-    let rows = if one.is_some() { 3 } else { parts.len() };
-    let (w, h) = (if one.is_some() { 190.0 } else { 268.0 }, 38.0 + 22.0 * rows as f32);
+    let (w, h) = (190.0, 38.0 + 22.0 * VALUES.len() as f32);
     let left = if x + 14.0 + w > area.right() { x - 14.0 - w } else { x + 14.0 };
     let r = rect(left.max(area.x), area.y + (area.h - h).max(0.0) * 0.35, w, h);
     ui.c.card(r, 8.0, p.raised, p.faint);
@@ -447,27 +403,10 @@ fn bubble(ui: &mut Ui, area: Rect, x: f32, m: &Moment, now: u64, one: Option<usi
     let head = b.top(22.0);
     ui.text(head, &win::clock_at(m.at), Font::Strong, p.text);
     ui.right(head, &ago(now.saturating_sub(m.at)), Font::Small, p.dim);
-    let value = |what, part| m.get(what, part).map_or("–".into(), |v| text(what, v));
-    if let Some(part) = one {
-        for what in VALUES {
-            let row = b.top(22.0);
-            ui.text(row, value_name(what), Font::Body, p.dim);
-            ui.right(row, &value(what, part), Font::Strong, p.text);
-        }
-        return;
-    }
-    for part in parts {
-        let mut row = b.top(22.0);
-        let ink = inks(part, p.dark).0;
-        ui.c.round(rect(row.x, row.y + 7.0, 8.0, 8.0), 4.0, ink);
-        row.left(14.0);
-        for what in [Value::Watt, Value::Temp, Value::Busy] {
-            let cell = row.take_right(50.0);
-            if what != Value::Watt || part < RAM {
-                ui.right(cell, &value(what, part), Font::Strong, p.text);
-            }
-        }
-        ui.text(row, part_name(part), Font::Body, p.dim);
+    for what in VALUES {
+        let row = b.top(22.0);
+        ui.text(row, value_name(what), Font::Body, p.dim);
+        ui.right(row, &m.get(what, part).map_or("–".into(), |v| text(what, v)), Font::Strong, p.text);
     }
 }
 
