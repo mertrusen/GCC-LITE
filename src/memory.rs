@@ -34,12 +34,26 @@ pub struct Slot {
 
 /// Slots of the board, as the BIOS describes them.
 pub fn slots() -> Vec<Slot> {
+    parse(&firmware())
+}
+
+/// The socket of the processor. Some boards have an inner name there, which helps
+/// nobody.
+pub fn socket() -> Option<String> {
+    let b = firmware();
+    let name = tables(&b).iter().find(|t| t.fields[0] == 4)?.text(4);
+    let good = ["AM", "LGA", "SP", "TR", "STR", "FCLGA"].iter().any(|s| name.to_ascii_uppercase().starts_with(s));
+    (good && name.len() < 20).then_some(name)
+}
+
+/// What the BIOS says about the computer (SMBIOS)
+fn firmware() -> Vec<u8> {
     unsafe {
         let n = GetSystemFirmwareTable(RSMB, 0, std::ptr::null_mut(), 0);
         let mut b = vec![0u8; (n as usize).min(1 << 20)];
         let n = GetSystemFirmwareTable(RSMB, 0, b.as_mut_ptr().cast(), b.len() as u32) as usize;
         // Eight bytes of version and length come first.
-        parse(b.get(8..n.min(b.len())).unwrap_or_default())
+        b.get(8..n.min(b.len())).unwrap_or_default().to_vec()
     }
 }
 
@@ -264,6 +278,28 @@ pub struct Program {
 
 /// The programs that use the most memory. `buffer` is kept between calls.
 pub fn top(count: usize, buffer: &mut Vec<u64>) -> Vec<Program> {
+    let mut all: HashMap<String, (u32, u64)> = HashMap::new();
+    processes(buffer, |name, _, bytes, _| {
+        let e = all.entry(name).or_default();
+        *e = (e.0 + 1, e.1.saturating_add(bytes));
+    });
+    let mut list: Vec<Program> = all
+        .into_iter()
+        .map(|(name, (processes, bytes))| Program { name: short(&name).into(), processes, bytes })
+        .collect();
+    list.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.name.cmp(&b.name)));
+    list.truncate(count);
+    list
+}
+
+/// A name without `.exe`
+pub fn short(name: &str) -> &str {
+    name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(name)
+}
+
+/// Tells `each` about every process: its name, its number, the memory that belongs
+/// to it alone, and how long it has worked (100 ns).
+pub fn processes(buffer: &mut Vec<u64>, each: impl FnMut(String, u32, u64, u64)) {
     for _ in 0..4 {
         let mut need = 0;
         let status = unsafe {
@@ -275,36 +311,34 @@ pub fn top(count: usize, buffer: &mut Vec<u64>) -> Vec<Program> {
             )
         };
         if status >= 0 {
-            return unsafe { programs(buffer, count) };
+            return unsafe { walk(buffer, each) };
         }
         // Too small; new processes may start before the next try.
         buffer.resize(need as usize / 8 + 8192, 0);
     }
-    Vec::new()
 }
 
 /// Walks the list of `SYSTEM_PROCESS_INFORMATION`.
 ///
 /// # Safety
 /// The names in it are pointers into the same buffer, as Windows left them.
-unsafe fn programs(buffer: &[u64], count: usize) -> Vec<Program> {
-    // NextEntryOffset 0, WorkingSetPrivateSize 8, ImageName 56 (length) and 64
-    // (pointer), UniqueProcessId 80
+unsafe fn walk(buffer: &[u64], mut each: impl FnMut(String, u32, u64, u64)) {
+    // NextEntryOffset 0, WorkingSetPrivateSize 8, UserTime 40, KernelTime 48,
+    // ImageName 56 (length) and 64 (pointer), UniqueProcessId 80
     const LEN: usize = 88;
     let size = size_of_val(buffer);
     let base = buffer.as_ptr().cast::<u8>();
-    let mut all: HashMap<String, (u32, u64)> = HashMap::new();
     let mut at = 0;
     while at + LEN <= size {
         unsafe {
             let p = base.add(at);
             let bytes = p.add(8).cast::<u64>().read_unaligned();
+            let time = p.add(40).cast::<u64>().read_unaligned().wrapping_add(p.add(48).cast::<u64>().read_unaligned());
             let len = p.add(56).cast::<u16>().read_unaligned() as usize / 2;
             let text = p.add(64).cast::<*const u16>().read_unaligned();
+            let pid = p.add(80).cast::<u64>().read_unaligned() as u32;
             if !text.is_null() && len > 0 {
-                let name = from_wide(std::slice::from_raw_parts(text, len));
-                let e = all.entry(name).or_default();
-                *e = (e.0 + 1, e.1.saturating_add(bytes));
+                each(from_wide(std::slice::from_raw_parts(text, len)), pid, bytes, time);
             }
             let next = p.cast::<u32>().read_unaligned() as usize;
             if next == 0 {
@@ -313,16 +347,6 @@ unsafe fn programs(buffer: &[u64], count: usize) -> Vec<Program> {
             at += next;
         }
     }
-    let mut list: Vec<Program> = all
-        .into_iter()
-        .map(|(name, (processes, bytes))| {
-            let short = name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(&name);
-            Program { name: short.into(), processes, bytes }
-        })
-        .collect();
-    list.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.name.cmp(&b.name)));
-    list.truncate(count);
-    list
 }
 
 #[cfg(test)]

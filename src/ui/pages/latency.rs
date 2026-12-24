@@ -1,9 +1,9 @@
-//! Second half of the WiFi page: live latency and the gaming mode.
+//! Part of the network page: live latency and the gaming mode.
 
 use super::super::gfx::{Font, Rect, rect};
 use super::super::kit::{Look, Ui, icon, id};
 use super::super::{Action, App};
-use crate::lang::decimal;
+use crate::lang::{decimal, percent};
 use crate::net::latency::{KEEP, Monitor, Route, Series, Verdict, verdict};
 use crate::t;
 
@@ -27,42 +27,43 @@ impl View {
 }
 
 pub fn draw(app: &mut App, ui: &mut Ui, mut r: Rect) {
-    let game = Rect { y: r.bottom() - 86.0, h: 86.0, ..r };
-    r.h -= 86.0 + 14.0;
+    // The gaming mode is a matter of the WiFi adapter.
+    let wired = app.wifi.wired();
+    let game = r.take_bottom(if wired { 0.0 } else { 86.0 });
+    if !wired {
+        r.take_bottom(14.0);
+    }
     let state = verdict(&app.wifi.latency.router, &app.wifi.latency.internet);
     let running = app.wifi.latency.monitor.is_some();
     let (mark, text, warn) = match state {
         Verdict::Wait if running => (icon::INFO, t!("Ölçülüyor…", "Measuring…"), false),
-        Verdict::Wait => (
-            icon::INFO,
+        Verdict::Wait => (icon::INFO, t!("Henüz ölçülmedi.", "Not measured yet."), false),
+        Verdict::Good if wired => (icon::CHECK, t!("Bağlantın iyi.", "Your connection is fine."), false),
+        Verdict::Wifi if wired => (
+            icon::WARN,
             t!(
-                "Takılmanın nereden geldiğini bul: modeme ve internete aynı anda ping atılır, ikisi yan yana gösterilir.",
-                "Find out where the lag comes from: your router and the internet are pinged at once and shown side by side."
+                "Gecikme evin içinde. Kabloyu kontrol et, modemi yeniden başlat.",
+                "The lag is inside your home. Check the cable and restart the router."
             ),
-            false,
+            true,
         ),
-        Verdict::Good => (
-            icon::CHECK,
-            t!(
-                "Bağlantın iyi: WiFi de internet de düzgün yanıt veriyor.",
-                "Your connection is fine: both WiFi and internet answer steadily."
-            ),
-            false,
+        Verdict::Provider if wired => (
+            icon::WARN,
+            t!("Kablon iyi, gecikme internet hattında.", "Your cable is fine, the lag is on the internet line."),
+            true,
         ),
+        Verdict::Good => (icon::CHECK, t!("Bağlantın iyi.", "Your connection is fine."), false),
         Verdict::Wifi => (
             icon::WARN,
             t!(
-                "Gecikme WiFi'den geliyor. Pusulayla anteni çevir, modeme yaklaş ya da 5 veya 6 GHz ağına geç.",
-                "The lag comes from the WiFi. Turn the antenna with the compass, move closer to the router, or use its 5 or 6 GHz network."
+                "Gecikme WiFi'den geliyor. Modeme yaklaş ya da 5 GHz ağına geç.",
+                "The lag comes from the WiFi. Move closer to the router or use its 5 GHz network."
             ),
             true,
         ),
         Verdict::Provider => (
             icon::WARN,
-            t!(
-                "WiFi'n iyi; gecikme modemden sonra, internet hattında oluşuyor. Anteni çevirmek bunu değiştirmez.",
-                "Your WiFi is fine; the lag starts behind the router, on the internet line. Turning the antenna will not change it."
-            ),
+            t!("WiFi'n iyi, gecikme internet hattında.", "Your WiFi is fine, the lag is on the internet line."),
             true,
         ),
         Verdict::NoInternet => (
@@ -76,8 +77,8 @@ pub fn draw(app: &mut App, ui: &mut Ui, mut r: Rect) {
         Verdict::RouterSilent => (
             icon::INFO,
             t!(
-                "Modemin ping'e yanıt vermiyor, bu yüzden WiFi ayrıca ölçülemiyor. İnternet gecikmesi aşağıda.",
-                "Your router does not answer pings, so the WiFi cannot be measured on its own. The internet latency is below."
+                "Modem yanıt vermiyor, yalnızca internet ölçülüyor.",
+                "The router does not answer, so only the internet is measured."
             ),
             false,
         ),
@@ -86,7 +87,9 @@ pub fn draw(app: &mut App, ui: &mut Ui, mut r: Rect) {
     ui.note(r.top(h), mark, text, warn, 0.0);
     r.gap(14.0);
     chart(app, ui, r);
-    game_card(app, ui, game);
+    if !wired {
+        game_card(app, ui, game);
+    }
 }
 
 fn milliseconds(v: f32) -> String {
@@ -102,18 +105,23 @@ fn chart(app: &mut App, ui: &mut Ui, r: Rect) {
     let label = if running { t!("Durdur", "Stop") } else { t!("Başlat", "Start") };
     let w = ui.button_width("", label);
     let look = if running { Look::Normal } else { Look::Primary };
-    ui.enabled = running || app.wifi.signal.is_some();
+    ui.enabled = running || app.wifi.signal.is_some() || app.wifi.wired();
     if ui.button(head.take_right(w), id("latency", 0), "", label, look) {
         if running {
             app.wifi.latency.monitor = None;
         } else if let Some(route) = app.wifi.route() {
             app.wifi.latency.start(route);
         } else {
-            app.say(t!("WiFi üzerinden bir modem bulunamadı.", "No router was found over the WiFi."), true);
+            app.say(t!("Bu bağlantıda bir modem bulunamadı.", "No router was found on this connection."), true);
         }
     }
     ui.enabled = true;
-    ui.text(head, t!("Gecikme", "Latency"), Font::Title, p.text);
+    let title = if app.wifi.wired() {
+        t!("Kablo üzerinden", "Over the cable")
+    } else {
+        t!("WiFi üzerinden", "Over the WiFi")
+    };
+    ui.text(head, title, Font::Title, p.text);
     b.gap(8.0);
 
     let v = &app.wifi.latency;
@@ -130,7 +138,7 @@ fn chart(app: &mut App, ui: &mut Ui, r: Rect) {
             continue;
         };
         ui.text(rect(c.x + 84.0, c.y, c.w - 84.0, 22.0), &milliseconds(s.typical), Font::Title, p.text);
-        let lost = format!("{} {}", t!("kayıp", "lost"), super::home::percent(s.lost.ceil() as u8));
+        let lost = format!("{} {}", t!("kayıp", "lost"), percent(s.lost.ceil() as u8));
         let text = format!("{} {}  ·  {lost}", t!("en kötü", "worst"), milliseconds(s.worst));
         ui.text(rect(c.x, c.y + 24.0, c.w, 20.0), &text, Font::Small, p.dim);
     }
@@ -178,12 +186,7 @@ fn game_card(app: &mut App, ui: &mut Ui, r: Rect) {
     let c = b.take_right(60.0);
     b.take_right(16.0);
     ui.text(b.top(24.0), t!("Oyun modu", "Gaming mode"), Font::Title, p.text);
-    let text = t!(
-        "Bağlıyken başka ağ aramayı ve kartın güç tasarrufunu durdurur; ani gecikme sıçramalarını azaltabilir. \
-         Program tepside açık kaldığı sürece geçerlidir, kapanınca Windows eski haline döndürür.",
-        "Stops the adapter from looking for other networks and from saving power while connected, which can reduce lag spikes. \
-         It works as long as the program runs in the tray; Windows takes it back afterwards."
-    );
+    let text = t!("Ani gecikme sıçramalarını azaltabilir.", "Can reduce lag spikes.");
     ui.c.paragraph(b, text, Font::Small, p.dim);
     if ui.toggle(c, id("gaming mode", 0), app.cfg.wifi_game) {
         app.cfg.wifi_game ^= true;

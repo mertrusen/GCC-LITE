@@ -594,7 +594,7 @@ fn attribute_name(id: u8, ssd: bool) -> Name {
         199 => ("Kablo ve bağlantı hatası", "Cable (CRC) errors"),
         200 if !ssd => ("Yazma hata oranı", "Write error rate"),
         231 if ssd => ("Kalan ömür", "Life left"),
-        232 if ssd => ("Yedek alan", "Available spare"),
+        232 if ssd => ("Yedek alan", "Spare area"),
         241 => ("Toplam yazılan", "Total written"),
         242 => ("Toplam okunan", "Total read"),
         _ => ("Üreticiye özel", "Vendor specific"),

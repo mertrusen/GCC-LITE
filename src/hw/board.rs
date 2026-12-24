@@ -268,8 +268,8 @@ fn fan_name(letter: u8, index: usize) -> Option<(Name, Role)> {
 
 fn temp_name(letter: u8, index: usize) -> Option<Name> {
     Some(match letter {
-        b'S' => ("Kasa", "System"),
-        b'2' => ("Kasa 2", "System 2"),
+        b'S' => ("Kasa", "Case"),
+        b'2' => ("Kasa 2", "Case 2"),
         b'H' => ("Yonga seti", "Chipset"),
         b'C' => ("İşlemci", "CPU"),
         b'G' => ("Ekran kartı yuvası", "PCIe x16 slot"),
@@ -279,8 +279,8 @@ fn temp_name(letter: u8, index: usize) -> Option<Name> {
         b'V' => ("VRM", "VRM"),
         b'v' => ("VRM 2", "VRM 2"),
         b'O' => ("VRM (SoC)", "VRM (SoC)"),
-        b'e' => ("Harici algılayıcı 1", "EC_TEMP1"),
-        b'f' => ("Harici algılayıcı 2", "EC_TEMP2"),
+        b'e' => ("Harici algılayıcı 1", "External sensor 1"),
+        b'f' => ("Harici algılayıcı 2", "External sensor 2"),
         b'?' => PLAIN_TEMPS[index],
         _ => return None,
     })
@@ -352,8 +352,8 @@ mod tests {
         let (fans, temps) = english(l);
         assert_eq!(fans[..5], ["CPU fan", "System fan 1", "System fan 2", "System fan 3", "CPU OPT / pump"]);
         assert_eq!(fans[5..9], ["", "System fan 5 / pump", "System fan 6 / pump", "System fan 4"]);
-        assert_eq!(temps[..5], ["System", "Chipset", "CPU", "PCIe x16 slot", "VRM"]);
-        assert_eq!(temps[5..], ["EC_TEMP1", "PCIe x4 slot", "EC_TEMP2", "System 2"]);
+        assert_eq!(temps[..5], ["Case", "Chipset", "CPU", "PCIe x16 slot", "VRM"]);
+        assert_eq!(temps[5..], ["External sensor 1", "PCIe x4 slot", "External sensor 2", "Case 2"]);
         assert_eq!(l.volts[4].unwrap().1, "CPU SoC");
     }
 
@@ -373,7 +373,7 @@ mod tests {
         let (amd, intel) = (labels(0x4005_0607, false), labels(0x4005_0607, true));
         assert_eq!(amd.fans[3].unwrap().0.1, "Chipset fan");
         assert_eq!(intel.fans[3].unwrap().0.1, "System fan 3 / pump");
-        assert_eq!((amd.temps[5].unwrap().1, intel.temps[5].unwrap().1), ("Chipset", "System 2"));
+        assert_eq!((amd.temps[5].unwrap().1, intel.temps[5].unwrap().1), ("Chipset", "Case 2"));
     }
 
     #[test]

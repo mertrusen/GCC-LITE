@@ -5,26 +5,34 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use super::gfx::Canvas;
+use super::gfx::{CUT, Canvas};
 use super::kit::{Input, Key};
-use super::pages::profiles;
+use super::pages::wifi::Tab;
 use super::*;
-use crate::config::{NAME_MAX, PROFILES_MAX};
+use crate::config::{NAME_MAX, PROFILES_MAX, Together};
+use crate::cpu;
 use crate::disk::{Amount, Bus, Disk, Health, Kind, Problem, Record, Volume};
 use crate::hw::board::FANS;
 use crate::hw::curve::{Curve, FanCfg, Preset, Role, STOP_MAX, STOP_MIN};
 use crate::hw::fan::Hardware;
-use crate::hw::rgb::{Chip, Effect};
+use crate::hw::rgb::{Chip, Effect, Light};
 use crate::hw::zones;
 use crate::lang::{self, Lang};
 use crate::memory::{Module, Program, Slot, Usage};
 use crate::net::bios::{Finding, Verdict, Version, Why};
+use crate::net::cable::tests::port;
+use crate::net::channels::tests::network;
+use crate::net::channels::{Band, Network};
 use crate::net::date::Date;
+use crate::net::devices::tests::device;
+use crate::net::devices::{Found, Kind as Host};
 use crate::net::drivers::{Item, Status as News};
+use crate::net::drops::{Cause, Past};
+use crate::net::guest::{Guest, Why as NoCode};
 use crate::net::http::NetError;
+use crate::net::speed::{Progress, Stage};
 use crate::net::updates::Report;
 use crate::net::wlan::Link;
-use crate::service::Service;
 use crate::system::Load;
 use crate::worker::{Change, HISTORY, Status};
 
@@ -83,6 +91,17 @@ pub fn demo() -> App {
         ..Board::default()
     };
     a.layout = zones::layout(&a.board.model, Some(0x0140_01DF), Some(Chip::It5711));
+    // The three addressable headers run a wave together.
+    for z in a.layout.zones {
+        let onboard = Light { color: 0x7B_4DFF, ..Light::default() };
+        let light = if z.div >= 5 { Light { effect: Effect::Wave, ..onboard } } else { onboard };
+        a.cfg.lights.insert(z.key(), light);
+        if z.div >= 5 {
+            a.cfg.light_group.insert(z.key());
+        }
+    }
+    a.cfg.light_sync = Together::Group;
+    a.lights = lights::View::new(&a.cfg, a.layout.zones);
     a.cpu = "AMD Ryzen 7 9700X".into();
     a.elevated = true;
     connect(&mut a, Hardware::fake());
@@ -99,6 +118,20 @@ pub fn demo() -> App {
     });
     a.disks.list = Some(drives());
     a.memory.slots = Some(modules());
+    a.processor.chip = Some(cpu::Chip {
+        design: Some("Zen 5 (Granite Ridge)"),
+        socket: Some("AM5".into()),
+        cores: 8,
+        small: 0,
+        threads: 16,
+        base: Some(3800),
+        caches: [640 << 10, 8 << 20, 32 << 20],
+        virtual_machines: true,
+        sets: "AVX2, AVX-512",
+    });
+    let work = [("Game", 1, 27.4), ("chrome", 24, 3.1), ("Discord", 6, 1.2), ("System", 1, 0.8), ("dwm", 1, 0.6)];
+    let work = work.map(|(name, processes, share)| cpu::Program { name: name.into(), processes, share });
+    a.processor.top = Some(work.into());
     for i in 0..70 {
         let used = 9.1 + (i as f64 / 9.0).sin() * 0.5 + if i > 40 { 1.4 } else { 0.0 };
         let gb = |n: f64| (n * (1u64 << 30) as f64) as u64;
@@ -220,6 +253,7 @@ fn modules() -> Vec<Slot> {
 fn unknown_board(a: &mut App) {
     a.board = Board { maker: "Gigabyte".into(), model: "B650M DS3H".into(), bios: "F30".into(), ..Board::default() };
     a.layout = zones::layout(&a.board.model, None, Some(Chip::It5702));
+    a.cfg.lights.clear();
     a.lights = lights::View::new(&a.cfg, a.layout.zones);
     a.hw = State::default();
     connect(a, Hardware::fake_unknown());
@@ -233,6 +267,7 @@ fn big_board(a: &mut App) {
     a.hw = State::default();
     connect(a, Hardware::fake_big());
     a.layout = zones::layout("X870E AORUS XTREME", Some(9 << 20), Some(Chip::It5711));
+    a.lights = lights::View::new(&a.cfg, a.layout.zones);
     a.hw.sample.as_mut().unwrap().rpm = [1105, 890, 912, 0, 2650, 1320, 884, 0, 1010, 1480, 0, 0, 0];
     a.fans.selected = usize::MAX;
 }
@@ -252,7 +287,7 @@ fn finish_compass(a: &mut App, signals: [i32; 4]) {
 
 /// A minute of pings. Every `spike`th one of the WiFi is slow, 0 for none.
 fn ping(a: &mut App, spike: usize) {
-    a.wifi.testing = true;
+    a.wifi.tab = Tab::Latency;
     for i in 0..220 {
         let x = i as f32;
         let bad = spike > 0 && i % spike == 0;
@@ -280,26 +315,134 @@ pub fn save(c: &mut Canvas, dir: &Path, name: &str) {
     std::fs::write(dir.join(format!("{name}.bmp")), b).unwrap();
 }
 
+/// Networks of the neighbours; the names are invented.
+fn neighbours(a: &mut App) {
+    let five = Band::Five;
+    let mut all = vec![
+        Network { own: true, ..network(t!("EvAgi", "HomeNet"), 36, five, 80, -48) },
+        network("Kestrel", 44, five, 40, -61),
+        network("Blue Door", 36, five, 80, -72),
+        network("Garden 5G", 100, five, 80, -66),
+        network("Studio", 116, five, 160, -79),
+        network("", 149, five, 80, -83),
+    ];
+    all.extend([(1, -70), (6, -52), (6, -80), (11, -64)].map(|(c, s)| network("Attic", c, Band::Two, 20, s)));
+    a.wifi.channels.found = Some(Ok(all));
+}
+
+fn losses(a: &mut App) {
+    let now = 133_700_000_000_000_000;
+    let hours = |h: f32| now - (h * 36e9) as u64;
+    let one = |h: f32, cause, away| crate::net::drops::Drop {
+        at: hours(h),
+        reason: String::new(),
+        code: if cause == Cause::Lost { 0 } else { 11 },
+        cause,
+        away,
+    };
+    let mut drops = vec![one(5.0, Cause::Lost, Some(7)), one(19.0, Cause::Wanted, Some(31_000))];
+    drops.extend([52.0, 53.5, 121.0, 290.0, 291.0, 480.0].map(|h| one(h, Cause::Lost, Some(h as u64 % 41 + 4))));
+    a.wifi.past = Some(Some(Past { drops, since: Some(hours(24.0 * 26.0)), now }));
+}
+
+/// A speed test that is over or in the middle of the upload
+fn tested(a: &mut App, running: bool) {
+    (a.page, a.wifi.tab) = (Page::Wifi, Tab::Speed);
+    a.wifi.link.as_mut().unwrap().mbps = 2882;
+    let wave = |i: usize| (i as f32 / 4.0).sin() * 9.0 + (i as f32 * 1.9).sin() * 6.0;
+    let point = |i: usize, v: f32| (i as f32 / 10.0, v.max(0.0));
+    let down = (0..100).map(|i| point(i, 936.0 * (1.0 - (-(i as f32) / 9.0).exp()) + wave(i))).collect();
+    let up = |i| point(i, 312.0 * (1.0 - (-(i as f32) / 7.0).exp()) + wave(i) / 2.0);
+    let up = (0..if running { 47 } else { 80 }).map(up).collect();
+    a.wifi.speed.shown = Some(Progress {
+        stage: if running { Stage::Up } else { Stage::Done },
+        down: Some(937.4),
+        up: (!running).then_some(311.0),
+        curves: [down, up],
+        part: 0.58,
+        used: 1_420_000_000,
+        error: None,
+    });
+}
+
+/// Invented devices of a home
+fn visitors(a: &mut App) {
+    (a.page, a.wifi.tab) = (Page::Wifi, Tab::Devices);
+    let mut list = vec![
+        device(1, "", Host::Router),
+        device(30, "", Host::This),
+        device(33, t!("Yazıcı", "Printer"), Host::Other),
+        device(35, t!("Salon hoparlörü", "Living room speaker"), Host::Other),
+        device(36, "", Host::Other),
+        device(37, "", Host::Other),
+        device(41, "TV", Host::Other),
+        device(43, "", Host::Other),
+    ];
+    list[2].model = Some("LaserJet Pro M404".into());
+    list[3].model = Some("Sound 300".into());
+    list[5].mac[..3].copy_from_slice(&[0xB8, 0x27, 0xEB]);
+    a.wifi.devices.found = Found { list: Some(list), progress: 1.0, done: true };
+}
+
+/// An invented network, or one whose password Windows keeps back
+fn guest(a: &mut App, shown: bool) {
+    (a.page, a.wifi.tab) = (Page::Wifi, Tab::Guest);
+    let name = t!("EvAgi", "HomeNet");
+    let guest = Guest { name: name.into(), text: format!("WIFI:T:WPA;S:{name};P:just an example;;") };
+    a.elevated = shown;
+    a.wifi.guest.show(if shown { Ok(guest) } else { Err(NoCode::Locked) });
+}
+
+/// A cable at this speed, with a download on it
+fn wire(a: &mut App, speed: u32) {
+    a.wifi.cable.ports = Some(vec![port(speed)]);
+    let most = speed as f32 * 1e6 / 8.0;
+    let wave = |i: usize| (i as f32 / 6.0).sin().abs();
+    a.wifi.cable.traffic = (0..61).map(|i| (most * (0.25 + 0.6 * wave(i)), most * 0.05 * wave(i * 3))).collect();
+}
+
 #[test]
 #[ignore = "writes picture files"]
 fn pictures() {
     let dir = PathBuf::from(std::env::var("GCC_LITE_SHOTS").expect("GCC_LITE_SHOTS"));
     std::fs::create_dir_all(&dir).unwrap();
     let (w, h) = (1060, 700);
+    let mut cut = String::new();
     for (theme, tag) in [(Theme::Dark, "dark"), (Theme::Light, "light")] {
-        for (lang, l) in [(Lang::Turkish, "tr"), (Lang::English, "en")] {
+        for lang in Lang::ALL {
+            let l = lang.code();
+            if theme == Theme::Light && !matches!(lang, Lang::Turkish | Lang::English) {
+                continue;
+            }
             lang::set(lang);
+            let cut = std::cell::RefCell::new(&mut cut);
+            let keep = |a: &mut App, name: &str| {
+                save(a.canvas.as_mut().unwrap(), &dir, &format!("{name}-{tag}-{l}"));
+                for s in CUT.take() {
+                    cut.borrow_mut().push_str(&format!("{l} {name}: {s}\n"));
+                }
+            };
             let shot = |name: &str, prepare: &dyn Fn(&mut App)| {
                 let mut a = demo();
                 a.cfg.theme = theme;
                 prepare(&mut a);
+                CUT.take();
                 render(&mut a, w, h, 1.0);
-                save(a.canvas.as_mut().unwrap(), &dir, &format!("{name}-{tag}-{l}"));
+                keep(&mut a, name);
             };
             shot("home", &|_| {});
             shot("system", &|a| {
                 a.page = Page::System;
                 system::tests::fill(a);
+            });
+            shot("processor", &|a| {
+                a.page = Page::Processor;
+                system::tests::fill(a);
+            });
+            shot("processor-empty", &|a| {
+                a.page = Page::Processor;
+                (a.processor.chip, a.processor.top) = Default::default();
+                a.hw = State { status: Status::Failed(HwError::AccessDenied), ..State::default() };
             });
             shot("system-empty", &|a| {
                 a.page = Page::System;
@@ -322,10 +465,12 @@ fn pictures() {
                 let mut c = a.hw.fans[1].unwrap();
                 c.curve = Curve::preset(Preset::Silent, Role::Case);
                 a.fans.draft[1] = Some(c);
+                a.commit();
+                a.toast = None;
             });
             shot("lighting", &|a| {
                 a.page = Page::Lights;
-                a.lights.light.effect = Effect::Static;
+                a.lights.select(0, &a.cfg, a.layout.zones);
             });
             shot("drives", &|a| a.page = Page::Disks);
             shot("drives-problem", &|a| {
@@ -366,6 +511,8 @@ fn pictures() {
                 c.curve = Curve::preset(Preset::Silent, Role::Case);
                 c.stop = Some(45);
                 a.fans.draft[1] = Some(c);
+                a.commit();
+                a.toast = None;
             });
             // The fan has had no power for a while and still turns.
             shot("fans-always-on", &|a| {
@@ -385,27 +532,39 @@ fn pictures() {
                 a.fans.selected = 1;
                 a.fans.begin_naming(t!("Oyun gecesi", "Game night"));
             });
-            for (name, ask) in [("switch", profiles::Ask::Leave(0)), ("delete", profiles::Ask::Delete)] {
-                shot(&format!("fans-{name}"), &|a| {
-                    a.page = Page::Fans;
-                    a.fans.selected = 1;
-                    a.cfg.add_profile(t!("Gece", "Night"));
-                    if name == "switch" {
-                        a.cfg.fans[1].cfg = None;
-                        a.cfg.fans[2].cfg = a.hw.fans[2];
-                    }
-                    a.fans.ask = Some(ask);
-                });
-            }
+            shot("fans-delete", &|a| {
+                a.page = Page::Fans;
+                a.fans.selected = 1;
+                a.cfg.add_profile(t!("Gece", "Night"));
+                a.fans.deleting = true;
+            });
             shot("fans-pump", &|a| {
                 a.page = Page::Fans;
                 a.fans.selected = 4;
-                a.gcc = Service::Running;
                 a.say(t!("Fan ayarı uygulandı.", "Fan settings applied."), false);
             });
-            shot("lighting-wave", &|a| {
+            shot("lighting-wave", &|a| a.page = Page::Lights);
+            shot("lighting-gcc", &|a| {
                 a.page = Page::Lights;
-                a.lights.light.effect = Effect::Wave;
+                check::tests::trouble(a);
+            });
+            shot("home-problem", &|a| check::tests::trouble(a));
+            shot("checkup", &|a| {
+                a.page = Page::Check;
+                check::tests::trouble(a);
+            });
+            shot("checkup-good", &|a| {
+                a.page = Page::Check;
+                check::tests::healthy(a);
+            });
+            shot("lighting-heat", &|a| {
+                a.page = Page::Lights;
+                a.cfg.light_sync = Together::All;
+                a.hw.sample.as_mut().unwrap().temps[2] = Some(63);
+                for (n, l) in a.cfg.lights.values_mut().enumerate() {
+                    l.effect = if n == 1 { Effect::Off } else { Effect::Heat };
+                }
+                a.lights.select(0, &a.cfg, a.layout.zones);
             });
             shot("wifi-latency", &|a| {
                 a.page = Page::Wifi;
@@ -418,7 +577,42 @@ fn pictures() {
             });
             shot("wifi-latency-empty", &|a| {
                 a.page = Page::Wifi;
-                a.wifi.testing = true;
+                a.wifi.tab = Tab::Latency;
+            });
+            shot("wifi-channels", &|a| {
+                a.page = Page::Wifi;
+                a.wifi.tab = Tab::Channels;
+                neighbours(a);
+            });
+            shot("wifi-channels-denied", &|a| {
+                (a.page, a.wifi.tab) = (Page::Wifi, Tab::Channels);
+                a.wifi.channels.found = Some(Err(()));
+            });
+            shot("wifi-losses", &|a| {
+                (a.page, a.wifi.tab) = (Page::Wifi, Tab::Drops);
+                losses(a);
+            });
+            shot("wifi-radar", &|a| {
+                (a.page, a.wifi.tab, a.now) = (Page::Wifi, Tab::Radar, 10_900);
+                neighbours(a);
+            });
+            shot("wifi-speed", &|a| tested(a, false));
+            shot("wifi-speed-running", &|a| tested(a, true));
+            shot("wifi-speed-first", &|a| (a.page, a.wifi.tab) = (Page::Wifi, Tab::Speed));
+            shot("wifi-devices", &|a| visitors(a));
+            shot("wifi-guest", &|a| guest(a, true));
+            shot("wifi-guest-locked", &|a| guest(a, false));
+            shot("cable", &|a| {
+                (a.page, a.wifi.tab) = (Page::Wifi, Tab::Cable);
+                wire(a, 2500);
+            });
+            shot("cable-slow", &|a| {
+                (a.page, a.wifi.tab) = (Page::Wifi, Tab::Cable);
+                wire(a, 100);
+            });
+            shot("cable-none", &|a| {
+                (a.page, a.wifi.tab) = (Page::Wifi, Tab::Cable);
+                a.wifi.cable.ports = Some(vec![port(0)]);
             });
             shot("wifi-measuring", &|a| {
                 a.page = Page::Wifi;
@@ -430,6 +624,26 @@ fn pictures() {
                 a.wifi.compass.ready(a.now);
                 a.now += 6000;
             });
+            // The lower end of long pages
+            for (name, page, mouse, part) in [
+                ("history", Page::System, (760.0, 480.0), 0),
+                ("history-one", Page::System, (760.0, 480.0), 1),
+                ("history-ssd", Page::System, (0.0, 0.0), 4),
+                ("settings-end", Page::Settings, (0.0, 0.0), 0),
+            ] {
+                let mut a = demo();
+                (a.cfg.theme, a.page) = (theme, page);
+                system::tests::fill_for(&mut a, if part == 1 { 700 } else { 61 });
+                (a.system.shown.span, a.system.shown.part) = (usize::from(part == 1), part);
+                render(&mut a, w, h, 1.0);
+                for _ in 0..12 {
+                    a.frame(Input { x: 600.0, y: 300.0, wheel: -1.0, ..Input::default() });
+                }
+                for _ in 0..2 {
+                    a.frame(Input { x: mouse.0, y: mouse.1, ..Input::default() });
+                }
+                keep(&mut a, name);
+            }
             // Other sizes of the window and scales of the screen
             for (kind, w, h, scale) in [("small", 1000, 660, 1.0), ("large", 1900, 1000, 1.0), ("dpi", 2120, 1400, 2.0)]
             {
@@ -438,7 +652,7 @@ fn pictures() {
                 big_board(&mut a);
                 system::tests::fill(&mut a);
                 render(&mut a, w, h, scale);
-                save(a.canvas.as_mut().unwrap(), &dir, &format!("system-{kind}-{tag}-{l}"));
+                keep(&mut a, &format!("system-{kind}"));
             }
             // A board it does not know, in the smallest window
             for (name, page) in [("home", Page::Home), ("fans", Page::Fans), ("lighting", Page::Lights)] {
@@ -448,11 +662,12 @@ fn pictures() {
                     change(&mut a);
                     a.page = page;
                     render(&mut a, 1000, 660, 1.0);
-                    save(a.canvas.as_mut().unwrap(), &dir, &format!("{name}-{kind}-{tag}-{l}"));
+                    keep(&mut a, &format!("{name}-{kind}"));
                 }
             }
         }
     }
+    std::fs::write(dir.join("cut.txt"), cut).unwrap();
 }
 
 /// Time of one frame for each page: `cargo test --release -- --ignored --nocapture frame_time`
@@ -521,7 +736,26 @@ fn drawing_jobs() {
 
 /// Every page has to be drawable in every state and at every size of the window.
 fn draws_in_every_state(page: Page) {
-    let states: [&dyn Fn(&mut App); 19] = [
+    let states: [&dyn Fn(&mut App); 40] = [
+        // The processor: unknown, and one with odd values
+        &|a| {
+            a.processor = Default::default();
+            a.system.close();
+        },
+        &|a| {
+            system::tests::fill(a);
+            let chip = a.processor.chip.as_mut().unwrap();
+            (chip.cores, chip.small, chip.threads, chip.caches) = (128, 64, 256, [u64::MAX; 3]);
+            let odd = cpu::Program { name: "W".repeat(200), processes: u32::MAX, share: 100.0 };
+            a.processor.top = Some(vec![odd; 8]);
+            a.system.cores.push_back(vec![f32::MAX; 256]);
+        },
+        // Everything that can be wrong, and nothing known yet
+        &|a| {
+            check::tests::trouble(a);
+            a.hw.sample.as_mut().unwrap().temps[2] = Some(101);
+        },
+        &|a| a.check.busy = true,
         // The System page: measured, not yet, and with odd values
         &|a| {
             system::tests::fill(a);
@@ -544,9 +778,67 @@ fn draws_in_every_state(page: Page) {
             a.measured(load);
         },
         &|a| ping(a, 0),
+        &|a| {
+            a.wifi.tab = Tab::Channels;
+            neighbours(a);
+        },
+        &|a| {
+            a.wifi.tab = Tab::Channels;
+            let odd = Network { from: 2300, to: 9000, name: "x".repeat(32), ..network("", 0, Band::Two, 20, i32::MIN) };
+            a.wifi.channels.found = Some(Ok(vec![odd; 90]));
+        },
+        &|a| {
+            a.wifi.tab = Tab::Channels;
+            a.wifi.channels.found = Some(Err(()));
+        },
+        &|a| {
+            a.wifi.tab = Tab::Drops;
+            losses(a);
+        },
+        &|a| {
+            a.wifi.tab = Tab::Drops;
+            a.wifi.past = Some(None);
+        },
+        &|a| tested(a, false),
+        &|a| tested(a, true),
+        &|a| {
+            tested(a, false);
+            let p = a.wifi.speed.shown.as_mut().unwrap();
+            (p.error, p.down) = (Some(NetError::Offline(12002)), Some(f32::MAX));
+            p.curves[0] = vec![(0.0, f32::MAX), (0.0, 0.0)];
+        },
+        &|a| visitors(a),
+        &|a| {
+            visitors(a);
+            let long = device(9, &"W".repeat(200), Host::Other);
+            a.wifi.devices.found = Found { list: Some(vec![long; 300]), progress: 0.4, done: false };
+        },
+        &|a| guest(a, true),
+        &|a| guest(a, false),
+        &|a| {
+            a.wifi.tab = Tab::Radar;
+            neighbours(a);
+        },
+        &|a| {
+            a.wifi.tab = Tab::Radar;
+            let odd = Network { name: "x".repeat(32), ..network("", 0, Band::Two, 20, i32::MIN) };
+            a.wifi.channels.found = Some(Ok(vec![odd; 90]));
+        },
+        &|a| {
+            a.wifi.tab = Tab::Cable;
+            wire(a, 100);
+        },
+        &|a| {
+            a.wifi.tab = Tab::Cable;
+            a.wifi.cable.ports = Some(Vec::new());
+        },
+        &|a| {
+            wire(a, 10_000);
+            ping(a, 7);
+        },
         &|a| ping(a, 7),
         &|a| {
-            a.wifi.testing = true;
+            a.wifi.tab = Tab::Latency;
             (0..300).for_each(|_| a.wifi.latency.router.push(None));
             a.wifi.latency.internet.push(Some(f32::MAX));
         },
@@ -608,7 +900,6 @@ fn draws_in_every_state(page: Page) {
             a.say("x ".repeat(200), true);
         },
         &|a| {
-            a.gcc = Service::Running;
             a.start = Some(Installed { start: Start::Apply, stale: true });
             let r = a.updates.report.as_mut().unwrap();
             r.drivers = Ok((0..40).map(|i| item(&format!("Driver {i}"), None, "1.0", News::NotInstalled)).collect());
@@ -707,8 +998,6 @@ fn survives_random_input(page: Page, seed: u32) {
         a.now += 100;
         for action in std::mem::take(&mut a.actions) {
             let jobs = match action {
-                Action::Hw(Cmd::Fan(ch, cfg)) => vec![(ch, Change::Set(cfg))],
-                Action::Hw(Cmd::Restore(ch, raw)) => vec![(ch, Change::Restore(raw))],
                 Action::Hw(Cmd::Fans(jobs)) => jobs,
                 _ => continue,
             };
@@ -753,4 +1042,4 @@ macro_rules! per_page {
         }
     };
 }
-per_page!(home Home system System fans Fans lights Lights disks Disks memory Memory wifi Wifi updates Updates settings Settings);
+per_page!(home Home system System fans Fans lights Lights disks Disks memory Memory wifi Wifi updates Updates check Check settings Settings);

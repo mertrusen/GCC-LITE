@@ -25,6 +25,8 @@ pub struct Curve(pub [Point; POINTS]);
 /// Ready-made curves.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Preset {
+    /// What the program recommends. It also picks the temperature to follow.
+    Stock,
     Silent,
     Normal,
     Performance,
@@ -32,8 +34,37 @@ pub enum Preset {
 }
 
 impl Preset {
-    pub const ALL: [Preset; 4] = [Preset::Silent, Preset::Normal, Preset::Performance, Preset::Full];
+    pub const ALL: [Preset; 5] = [Preset::Stock, Preset::Silent, Preset::Normal, Preset::Performance, Preset::Full];
+
+    /// The setting this gives to a fan. `sources` are the temperatures it can follow:
+    /// their number for the chip and their place among all temperatures.
+    pub fn setting(self, role: Role, sources: &[(u8, usize)], now: FanCfg) -> FanCfg {
+        let curve = Curve::preset(self, role);
+        match self {
+            Preset::Stock => {}
+            Preset::Full => return FanCfg { curve, stop: None, ..now },
+            _ => return FanCfg { curve, ..now },
+        }
+        let (follow, hyst) = match role {
+            Role::Cpu => (PROCESSOR, 5),
+            Role::Pump => (PROCESSOR, 3),
+            Role::Case => (SYSTEM, 3),
+            Role::Board => return FanCfg { curve, stop: None, ..now },
+        };
+        match sources.iter().find(|s| s.1 == follow) {
+            Some(s) => FanCfg { source: s.0, hyst, curve, stop: None },
+            // The curve is made for the air in the case; a processor is always warmer.
+            None if role == Role::Case => {
+                FanCfg { curve: Curve::preset(Preset::Normal, role), hyst, stop: None, ..now }
+            }
+            None => FanCfg { curve, hyst, stop: None, ..now },
+        }
+    }
 }
+
+/// Places of these temperatures among all of a board
+const SYSTEM: usize = 0;
+pub const PROCESSOR: usize = 2;
 
 /// What a fan is for decides the lowest power it may get.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -101,6 +132,11 @@ impl Curve {
     pub fn preset(preset: Preset, role: Role) -> Curve {
         let table: [(u8, u8); POINTS] = match (preset, role) {
             (Preset::Full, _) => return Curve::full(),
+            (Preset::Stock, Role::Cpu) => [(20, 20), (40, 20), (65, 20), (70, 30), (75, 45), (80, 65), (85, 100)],
+            (Preset::Stock, Role::Pump) => [(20, 80), (30, 80), (40, 80), (50, 80), (60, 80), (80, 80), (85, 100)],
+            (Preset::Stock, Role::Case) => [(20, 15), (30, 15), (40, 15), (45, 30), (50, 45), (55, 70), (60, 100)],
+            // A chipset is much warmer than the air, so it gets what is normal for it.
+            (Preset::Stock, Role::Board) => return Curve::preset(Preset::Normal, role),
             (Preset::Silent, Role::Pump) => [(30, 65), (40, 65), (50, 70), (60, 75), (70, 85), (78, 95), (85, 100)],
             (Preset::Normal, Role::Pump) => [(30, 80), (40, 80), (50, 85), (60, 90), (68, 95), (75, 100), (80, 100)],
             (Preset::Performance, Role::Pump) => {
@@ -297,10 +333,34 @@ mod tests {
             }
             // A stronger preset must not be slower at any temperature.
             for t in 0..=100 {
-                let v: Vec<u8> = Preset::ALL.iter().map(|&p| Curve::preset(p, role).at(t as f32)).collect();
+                let v: Vec<u8> = Preset::ALL[1..].iter().map(|&p| Curve::preset(p, role).at(t as f32)).collect();
                 assert!(v.is_sorted(), "{role:?} {t} derece: {v:?}");
             }
         }
+    }
+
+    #[test]
+    fn the_stock_setting_follows_the_right_temperature() {
+        let now = FanCfg { source: 4, hyst: 1, curve: Curve::full(), stop: Some(40) };
+        // The third chip has its own numbers and no temperature of the case.
+        let (main, third): (&[_], &[_]) = (&[(0, 0), (1, 1), (7, 2)], &[(7, 2), (4, 4)]);
+        let get = |role, sources| Preset::Stock.setting(role, sources, now);
+        assert_eq!((get(Role::Cpu, main).source, get(Role::Cpu, main).hyst), (7, 5));
+        assert_eq!((get(Role::Case, main).source, get(Role::Case, main).stop), (0, None));
+        assert_eq!(get(Role::Case, main).curve.at(60.0), 255);
+        // The table it was made from, in degrees and percent
+        let table = |role| get(role, main).curve.0.map(|q| (q.t, to_percent(q.pwm)));
+        assert_eq!(table(Role::Cpu), [(20, 20), (40, 20), (65, 20), (70, 30), (75, 45), (80, 65), (85, 100)]);
+        assert_eq!(table(Role::Case), [(20, 15), (30, 15), (40, 15), (45, 30), (50, 45), (55, 70), (60, 100)]);
+        assert_eq!(table(Role::Pump), [(20, 80), (30, 80), (40, 80), (50, 80), (60, 80), (80, 80), (85, 100)]);
+        assert_eq!(get(Role::Pump, main).hyst, 3);
+        assert_eq!(
+            (get(Role::Case, third).source, get(Role::Case, third).curve),
+            (4, Curve::preset(Preset::Normal, Role::Case))
+        );
+        assert_eq!(get(Role::Board, main).source, 4);
+        assert_eq!(Preset::Silent.setting(Role::Case, main, now).stop, Some(40));
+        assert_eq!(Preset::Full.setting(Role::Case, main, now).stop, None);
     }
 
     #[test]

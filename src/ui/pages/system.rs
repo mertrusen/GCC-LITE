@@ -5,29 +5,30 @@ use std::collections::VecDeque;
 use super::super::gfx::{Font, Rect, lerp, new_icons, rect};
 use super::super::kit::{Input, Look, Memory, Ui, icon, id};
 use super::super::theme::Palette;
-use super::super::{Action, App};
+use super::super::{Action, App, Page};
 use super::disks;
-use super::home::percent;
+use super::past::{self, Frame, LARGE, Log, Moment, Value};
+use super::processor;
 use crate::disk::{Bus, Disk, Kind};
 use crate::hw::HwError;
-use crate::lang::{decimal, pick, size};
+use crate::lang::{decimal, percent, pick, size};
 use crate::system::{Choice, Load};
 use crate::t;
 use crate::win;
 use crate::worker::Status;
 
-/// Seconds in the graphs
-const KEEP: usize = 60;
+/// What the small graphs show, ms
+const MINUTE: f64 = 60_000.0;
 /// How long the gauges take to reach a new value, ms
 const EASE: u64 = 450;
 /// The scale of the gauges, degrees. It is open at the bottom.
 const FIRST: f32 = -135.0;
 const SWEEP: f32 = 270.0;
 
-const CPU: usize = 0;
-const GPU: usize = 1;
-const RAM: usize = 2;
-const SSD: usize = 3;
+pub const CPU: usize = 0;
+pub const GPU: usize = 1;
+pub const RAM: usize = 2;
+pub const SSD: usize = 3;
 
 /// Percent in use and °C
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -43,12 +44,19 @@ pub struct View {
     from: [Level; 4],
     to: [Level; 4],
     at: u64,
-    history: [VecDeque<f32>; 4],
+    pub log: Log,
+    /// The load of every logical processor, the newest at the end
+    pub cores: VecDeque<Vec<f32>>,
+    pub shown: past::Shown,
+    /// Where the mouse is, and the graph that follows it
+    pub mouse: (f32, f32),
+    pub live: Option<usize>,
     /// The drive and the graphics card to show
     drive: Option<u32>,
     card: usize,
-    /// Where the page was drawn
+    /// Where the cards were drawn, and what can be seen of the page
     body: Rect,
+    pub view: Rect,
 }
 
 impl View {
@@ -64,7 +72,7 @@ impl View {
         Choice { card: self.card, drive: drive.map(|d| d.number), warm }
     }
 
-    fn push(&mut self, load: Load, temps: [Option<f32>; 4], now: u64) {
+    fn push(&mut self, load: Load, temps: [Option<f32>; 4], now: u64, every: u64) {
         let used = load.memory.used as f32 * 100.0 / load.memory.total.max(1) as f32;
         let busy = [
             load.cpu,
@@ -76,17 +84,13 @@ impl View {
         self.at = now;
         for i in 0..4 {
             self.to[i] = Level { busy: busy[i], temp: temps[i] };
-            let h = &mut self.history[i];
-            match busy[i] {
-                Some(v) => {
-                    if h.len() > KEEP {
-                        h.pop_front();
-                    }
-                    h.push_back(v);
-                }
-                None => h.clear(),
-            }
         }
+        let watts = [load.watts, load.gpu.as_ref().and_then(|g| g.watts), None, None];
+        self.log.push(Moment::new(now, busy, temps, watts), every);
+        if self.cores.len() >= processor::KEEP {
+            self.cores.pop_front();
+        }
+        self.cores.push_back(load.cores.clone());
         self.load = Some(load);
     }
 
@@ -111,12 +115,40 @@ impl View {
     }
 
     fn forget(&mut self, part: usize) {
-        self.history[part].clear();
+        self.log.forget(part);
         (self.from[part], self.to[part]) = Default::default();
     }
 
+    /// Nothing is measured any more. What was measured stays in the graph.
     pub fn close(&mut self) {
-        *self = View { drive: self.drive, card: self.card, body: self.body, ..View::default() };
+        self.load = None;
+        self.cores.clear();
+        (self.from, self.to, self.live) = Default::default();
+    }
+
+    /// The part of the last minute that the small graphs show right now.
+    fn minute(&self, now: u64, g: Rect) -> Frame {
+        let last = self.log.last().map_or(now, |m| m.at) as f64;
+        let before = self.log.before_last().map_or(last, |m| m.at as f64);
+        // The newest value slides in from the right.
+        let to = before + (last - before) * f64::from(self.progress(now));
+        let area = rect(g.x + SCALE, g.y + 6.0, g.w - SCALE - 14.0, g.h - 6.0 - 24.0);
+        Frame { area, from: to - MINUTE, to, top: 100.0, step: 1.0 }
+    }
+
+    /// The graph under the mouse
+    pub fn graph_at(&self, x: f32, y: f32) -> Option<usize> {
+        if !self.view.contains(x, y) || self.load.is_none() {
+            return None;
+        }
+        let small = cards(self.body).into_iter().position(|r| place(r).graph.contains(x, y));
+        small.or(self.shown.area.contains(x, y).then_some(LARGE))
+    }
+
+    /// What has to be drawn again when the mouse moves over a graph
+    pub fn graph_area(&self, n: usize) -> Rect {
+        let all = if n == LARGE { self.shown.area.inset(-8.0) } else { place(cards(self.body)[n]).graph };
+        all.overlap(self.view)
     }
 }
 
@@ -133,7 +165,8 @@ impl App {
             self.hw.module_temp,
             load.disk_temp.or(listed).map(f32::from),
         ];
-        self.system.push(load, temps, self.now);
+        let every = u64::from(self.pace());
+        self.system.push(load, temps, self.now, every);
     }
 
     /// Draws only what moves between two measurements, and says where that is.
@@ -144,9 +177,11 @@ impl App {
         let mut areas = Vec::with_capacity(8);
         for (part, r) in cards(self.system.body).into_iter().enumerate() {
             let at = place(r);
-            for area in [at.ring(), at.graph] {
+            for area in [at.ring(), at.graph].map(|a| a.overlap(self.system.view)) {
+                if area.w <= 0.0 || area.h <= 0.0 {
+                    continue;
+                }
                 ui.c.set_base(Some(area));
-                // The round corners of the card let it shine through.
                 ui.c.fill(area, ui.p.bg);
                 moving(self, &mut ui, r, part);
                 areas.push(area);
@@ -167,7 +202,7 @@ impl App {
 }
 
 /// Colours of a part, for both ends of its scale: the ring of the logo.
-fn inks(part: usize, dark: bool) -> (u32, u32) {
+pub fn inks(part: usize, dark: bool) -> (u32, u32) {
     match (part, dark) {
         (CPU, true) => (0x2D_E2C8, 0x38_B6FF),
         (GPU, true) => (0x8B_5CFF, 0xE0_5CFF),
@@ -201,12 +236,14 @@ fn heat(p: &Palette, t: f32, (warm, hot): (f32, f32)) -> u32 {
 
 const GAP: f32 = 14.0;
 const FOOT: f32 = 66.0;
+/// Room for the percentages on the left of a small graph
+const SCALE: f32 = 50.0;
 /// Height of one line of text next to a gauge
 const LINE: f32 = 24.0;
 
-/// Width of a gauge, and how far its light reaches, as parts of its radius
-const THICK: f32 = 0.17;
-const SHINE: f32 = 0.19;
+/// Lines of a gauge, and how long they are as a part of its radius
+const TICKS: usize = 46;
+const LENGTH: f32 = 0.17;
 
 /// Places inside a card
 struct Place {
@@ -218,9 +255,8 @@ struct Place {
 
 fn place(r: Rect) -> Place {
     // The gauge grows with the window.
-    let radius = ((r.h - 246.0) * 0.30 + 62.0).clamp(40.0, 104.0);
-    // Its light ends below the title.
-    let (cx, cy) = (r.x + radius + 28.0, r.y + 38.0 + radius * (1.0 + SHINE));
+    let radius = ((r.h - 246.0) * 0.32 + 66.0).clamp(42.0, 111.0);
+    let (cx, cy) = (r.x + radius + 22.0, r.y + 42.0 + radius);
     let top = cy + radius * 0.92;
     Place { cx, cy, radius, graph: rect(r.x + 1.0, top, r.w - 2.0, r.bottom() - 1.0 - top) }
 }
@@ -228,24 +264,34 @@ fn place(r: Rect) -> Place {
 impl Place {
     /// Everything of the gauge that is not over the graph
     fn ring(&self) -> Rect {
-        let reach = self.radius * (1.0 + SHINE);
+        let reach = self.radius + 2.0;
         rect(self.cx - reach, self.cy - reach, 2.0 * reach, self.graph.y - self.cy + reach)
     }
 }
 
-fn cards(mut r: Rect) -> [Rect; 4] {
-    r.h -= FOOT + GAP;
+fn cards(r: Rect) -> [Rect; 4] {
     let (w, h) = ((r.w - GAP) / 2.0, (r.h - GAP) / 2.0);
     std::array::from_fn(|i| rect(r.x + (w + GAP) * (i % 2) as f32, r.y + (h + GAP) * (i / 2) as f32, w, h))
 }
 
 pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
     let r = super::header(ui, r, t!("Sistem", "System"), &app.summary());
-    app.system.body = r;
-    for (part, c) in cards(r).into_iter().enumerate() {
-        card(app, ui, c, part);
-    }
-    strip(app, ui, rect(r.x, r.bottom() - FOOT, r.w, FOOT));
+    app.system.view = r;
+    // The title of the last card looks in from below, where there is room.
+    let gauges = (r.h - FOOT - GAP - 42.0).max(500.0);
+    let whole = gauges + FOOT + past::HEIGHT + 2.0 * GAP;
+    ui.scroll(id("system", 0), r, whole, |ui, mut b| {
+        app.system.body = rect(b.x, b.y, b.w, gauges);
+        app.system.mouse = (ui.i.x, ui.i.y);
+        app.system.live = app.system.graph_at(ui.i.x, ui.i.y).filter(|_| !ui.i.down);
+        for (part, c) in cards(b.top(gauges)).into_iter().enumerate() {
+            card(app, ui, c, part);
+        }
+        b.gap(GAP);
+        strip(app, ui, b.top(FOOT));
+        b.gap(GAP);
+        past::card(app, ui, b);
+    });
 }
 
 /// The card with everything that moves between two measurements.
@@ -254,10 +300,9 @@ fn moving(app: &App, ui: &mut Ui, r: Rect, part: usize) {
     ui.card(r);
     let (ink, end) = inks(part, p.dark);
     let at = place(r);
-    ui.c.set_clip(Some(r.inset(1.0)));
-    ui.c.glow(at.cx, at.cy, at.radius * 2.1, ink, if p.dark { 0.13 } else { 0.07 });
+    ui.c.set_clip(Some(r.inset(1.0).overlap(app.system.view)));
     history(app, ui, at.graph, part, ink);
-    ui.c.set_clip(None);
+    ui.c.set_clip(Some(app.system.view));
     ui.corners(r);
     let limits = limits(part, app.system.drive(&app.disks));
     gauge(ui, (at.cx, at.cy), at.radius, app.system.levels(app.now)[part], (ink, end), limits);
@@ -270,7 +315,7 @@ fn card(app: &mut App, ui: &mut Ui, r: Rect, part: usize) {
     title(app, ui, &mut head, part, ink);
 
     let at = place(r);
-    let x = at.cx + at.radius + 26.0;
+    let x = at.cx + at.radius + 24.0;
     let side = rect(x, r.y + 48.0, r.right() - 18.0 - x, at.graph.y - r.y - 48.0);
     match part {
         CPU => processor(app, ui, side, (ink, end)),
@@ -278,6 +323,26 @@ fn card(app: &mut App, ui: &mut Ui, r: Rect, part: usize) {
         RAM => memory(app, ui, side, ink),
         _ => drive(app, ui, side, (ink, end)),
     }
+    // Asked last, so that the buttons on the card get their clicks.
+    if part != GPU {
+        let s = ui.sense(id("part", part), r);
+        ui.ring(r, 10.0, s);
+        if s.clicked {
+            open(app, part);
+        }
+    }
+}
+
+/// Opens what there is to know about a part.
+fn open(app: &mut App, part: usize) {
+    if part == SSD {
+        app.disks.selected = app.system.drive(&app.disks).map(|d| d.number);
+    }
+    app.go(match part {
+        CPU => Page::Processor,
+        SSD => Page::Disks,
+        _ => Page::Memory,
+    });
 }
 
 /// Name of the part, what it is, and buttons where there are several.
@@ -302,6 +367,15 @@ fn title(app: &mut App, ui: &mut Ui, head: &mut Rect, part: usize, ink: u32) {
     let w = ui.c.measure(name, Font::Title) + 10.0;
     ui.text(head.left(w), name, Font::Title, p.text);
 
+    if part != GPU {
+        let label = if part == SSD { "SMART" } else { t!("Ayrıntılar", "Details") };
+        let w = ui.c.measure(label, Font::Body) + 24.0;
+        let cell = head.take_right(w);
+        head.take_right(6.0);
+        if ui.chip(rect(cell.x, cell.y + 1.0, w, 24.0), id("part open", part), label, false) {
+            open(app, part);
+        }
+    }
     let mut choices: Vec<(String, usize)> = Vec::new();
     let mut active = 0;
     if part == GPU {
@@ -333,34 +407,39 @@ fn title(app: &mut App, ui: &mut Ui, head: &mut Rect, part: usize, ink: u32) {
         }
     }
     let load = app.system.load.as_ref();
-    let model = match part {
+    let mut model = match part {
         CPU => app.cpu.clone(),
         GPU => load.and_then(|l| l.gpu.as_ref()).map_or(String::new(), |g| g.name.clone()),
         RAM if app.memory.usage.total > 0 => app.memory.short(),
-        SSD => app.system.drive(&app.disks).map_or(String::new(), |d| d.model.clone()),
+        // The card says already that it is an SSD.
+        SSD => app.system.drive(&app.disks).map_or(String::new(), |d| d.model.replacen(" SSD ", " ", 1)),
         _ => String::new(),
     };
+    // "NVIDIA GeForce RTX 5070" becomes "RTX 5070" where it is narrow.
+    while part == GPU && model.matches(' ').count() > 1 && ui.c.measure(&model, Font::Small) > head.w {
+        model = model.split_once(' ').map_or(String::new(), |(_, rest)| rest.to_owned());
+    }
     ui.text(*head, &model, Font::Small, p.dim);
 }
 
+/// Usage as a ring of lines, the temperature as a thin arc inside of it.
 fn gauge(ui: &mut Ui, (cx, cy): (f32, f32), radius: f32, level: Level, (ink, end): (u32, u32), limits: (f32, f32)) {
     let p = ui.p;
-    let shine = if p.dark { 0.50 } else { 0.24 };
-    let thick = radius * THICK;
-    let r = radius - thick / 2.0;
-    let last = FIRST + SWEEP;
-    ui.c.arc(cx, cy, r, thick, FIRST, last, p.raised);
-    if let Some(v) = level.busy {
-        let to = FIRST + SWEEP * v.clamp(0.0, 100.0) / 100.0;
-        let color = |deg: f32| lerp(ink, end, (deg - FIRST) / SWEEP);
-        ui.c.glow_arc(cx, cy, r, thick, (FIRST, to), radius * SHINE, shine, color);
-    }
-    let (r, thick) = (radius * 0.735, radius * 0.065);
-    ui.c.arc(cx, cy, r, thick, FIRST, last, p.raised);
+    let lit = level.busy.map_or(0.0, |v| v.clamp(0.0, 100.0) / 100.0 * TICKS as f32);
+    // The last line is only partly bright, so the ring moves smoothly.
+    ui.c.ticks((cx, cy), (radius * (1.0 - LENGTH), radius), radius * 0.036, (FIRST, SWEEP), TICKS, |i| {
+        let color = lerp(ink, end, i as f32 / (TICKS - 1) as f32);
+        lerp(p.hover, color, (lit - i as f32).clamp(0.0, 1.0))
+    });
+    let (r, thick) = (radius * 0.72, (radius * 0.036).max(2.0));
+    ui.c.arc(cx, cy, r, thick, FIRST, FIRST + SWEEP, p.hover);
     if let Some(t) = level.temp {
-        let to = FIRST + SWEEP * t.clamp(0.0, 100.0) / 100.0;
-        let color = |deg: f32| heat(p, (deg - FIRST) * 100.0 / SWEEP, limits);
-        ui.c.glow_arc(cx, cy, r, thick, (FIRST, to), thick * 1.4, shine, color);
+        let (to, color) = (FIRST + SWEEP * t.clamp(0.0, 100.0) / 100.0, heat(p, t, limits));
+        ui.c.arc(cx, cy, r, thick, FIRST, to, color);
+        let (sin, cos) = to.to_radians().sin_cos();
+        let (x, y) = (cx + r * sin, cy - r * cos);
+        ui.c.disc(x, y, thick * 1.9, p.card);
+        ui.c.disc(x, y, thick * 1.25, color);
     }
     let value = level.busy.map_or("–".into(), |v| percent(v.round() as u8));
     // Three digits need a smaller font inside a small ring.
@@ -376,24 +455,35 @@ fn gauge(ui: &mut Ui, (cx, cy): (f32, f32), radius: f32, level: Level, (ink, end
 /// The last minute, from 0 to 100 percent.
 fn history(app: &App, ui: &mut Ui, g: Rect, part: usize, ink: u32) {
     let p = ui.p;
-    for k in [0.5, 1.0] {
-        let y = g.bottom() - (g.h - 4.0) * k;
-        ui.c.fill(rect(g.x, y, g.w, 1.0 / ui.c.scale), lerp(p.card, p.border, 0.6));
+    let v = &app.system;
+    let f = v.minute(app.now, g);
+    let faint = lerp(p.card, p.dim, 0.85);
+    for k in [0u8, 50, 100] {
+        let y = f.area.bottom() - f.area.h * f32::from(k) / 100.0;
+        ui.c.fill(rect(f.area.x, y, f.area.w, 1.0 / ui.c.scale), lerp(p.card, p.border, 0.8));
+        ui.right(rect(g.x, y - 8.5, SCALE - 8.0, 17.0), &percent(k), Font::Small, faint);
     }
-    let values = &app.system.history[part];
-    if values.is_empty() {
+    ui.c.set_clip(Some(rect(f.area.x, g.y, f.area.w + 2.0, g.h).overlap(v.view)));
+    f.draw(ui, &v.log, (Value::Busy, part), (ink, 2.0, if p.dark { 0.36 } else { 0.26 }));
+    ui.c.set_clip(Some(g.overlap(v.view)));
+    let foot = rect(f.area.x, f.area.bottom() + 3.0, f.area.w, 17.0);
+    ui.text(foot, t!("60 sn önce", "60 s ago"), Font::Small, faint);
+    ui.right(foot, t!("şimdi", "now"), Font::Small, faint);
+    if v.live != Some(part) {
         return;
     }
-    let step = g.w / (KEEP - 1) as f32;
-    // The newest value slides in from the right.
-    let x0 = g.right() + step * (1.0 - app.system.progress(app.now)) - step * (values.len() - 1) as f32;
-    let y = |v: f32| g.bottom() - 1.5 - (g.h - 5.5) * v.clamp(0.0, 100.0) / 100.0;
-    let pts: Vec<(f32, f32)> = values.iter().enumerate().map(|(i, &v)| (x0 + step * i as f32, y(v))).collect();
-    ui.c.area(&pts, g.bottom(), ink, if p.dark { 0.36 } else { 0.26 });
-    ui.c.polyline(&pts, 2.0, ink);
+    let Some((m, x)) = f.under(&v.log, v.mouse) else { return };
+    let Some(busy) = m.get(Value::Busy, part) else { return };
+    f.mark(ui, x, &[(busy, ink)]);
+    let text = format!("{}  ·  {}", past::text(Value::Busy, busy), past::ago((f.to as u64).saturating_sub(m.at)));
+    let w = ui.c.measure(&text, Font::Strong) + 20.0;
+    let left = if x + 10.0 + w > g.right() - 6.0 { x - 10.0 - w } else { x + 10.0 };
+    let r = rect(left.max(g.x + 6.0), g.y + 8.0, w, 26.0);
+    ui.c.card(r, 6.0, p.raised, p.faint);
+    ui.center(r, &text, Font::Strong, p.text);
 }
 
-fn line(ui: &Ui, side: &mut Rect, label: &str, value: &str) {
+pub fn line(ui: &Ui, side: &mut Rect, label: &str, value: &str) {
     let p = ui.p;
     let row = side.top(LINE);
     let w = ui.c.measure(value, Font::Strong) + 4.0;
@@ -410,12 +500,12 @@ fn bar(ui: &mut Ui, side: &mut Rect, share: f32, (ink, end): (u32, u32)) {
 }
 
 /// `4,38 GHz`, below that `630 MHz`
-fn clock(mhz: f32) -> String {
+pub fn clock(mhz: f32) -> String {
     if mhz >= 1000.0 { format!("{} GHz", decimal(mhz / 1000.0, 2)) } else { format!("{mhz:.0} MHz") }
 }
 
 /// Bytes per second, without units that change all the time.
-fn rate(v: f32) -> String {
+pub fn rate(v: f32) -> String {
     let (kb, s) = (v / 1024.0, t!("sn", "s"));
     if kb < 1000.0 { format!("{kb:.0} KB/{s}") } else { format!("{} MB/{s}", decimal(kb / 1024.0, 1)) }
 }
@@ -436,10 +526,13 @@ fn processor(app: &App, ui: &mut Ui, mut side: Rect, (ink, end): (u32, u32)) {
     line(ui, &mut side, t!("Saat hızı", "Clock"), &load.and_then(|l| l.clock).map_or(NONE.into(), clock));
     let most = cores.iter().copied().reduce(f32::max).map_or(NONE.into(), |v| percent(v.round() as u8));
     line(ui, &mut side, t!("En yoğun çekirdek", "Busiest core"), &most);
+    if let Some(w) = load.and_then(|l| l.watts) {
+        line(ui, &mut side, t!("Güç", "Power"), &past::text(Value::Watt, w));
+    }
     if cores.is_empty() {
         return;
     }
-    side.gap(8.0);
+    side.gap(6.0);
     // One bar for each logical processor
     let h = (side.h - 8.0).clamp(12.0, 60.0);
     let cell = side.w / cores.len() as f32;
@@ -463,11 +556,12 @@ fn graphics(app: &App, ui: &mut Ui, mut side: Rect, inks: (u32, u32)) {
         return;
     };
     line(ui, &mut side, t!("Saat hızı", "Clock"), &g.clock.map_or(NONE.into(), clock));
-    if let Some(v) = g.power {
-        line(ui, &mut side, t!("Güç", "Power"), &percent(v.round().min(255.0) as u8));
+    let power = g.power.map(|v| percent(v.round().min(255.0) as u8));
+    if let Some(v) = g.watts.map(|w| past::text(Value::Watt, w)).or(power) {
+        line(ui, &mut side, t!("Güç", "Power"), &v);
     }
     if let Some(n) = g.rpm {
-        line(ui, &mut side, "Fan", &format!("{n} {}", t!("d/dk", "RPM")));
+        line(ui, &mut side, t!("Fan", "Fan"), &format!("{n} {}", t!("d/dk", "RPM")));
     }
     let label = t!("Bellek", "Memory");
     // Built-in graphics take what they need from the memory of the computer.
@@ -560,7 +654,7 @@ fn strip(app: &mut App, ui: &mut Ui, r: Rect) {
     let mut cells: Vec<(&str, String, u32)> = Vec::new();
     if let (Some(labels), Some(sample)) = (app.hw.labels, app.hw.sample) {
         for &ch in app.hw.channels.iter().filter(|&&c| sample.rpm[c] > 0) {
-            let name = labels.fans[ch].map_or("Fan", |f| pick(f.0));
+            let name = labels.fans[ch].map_or(t!("Fan", "Fan"), |f| pick(f.0));
             cells.push((name, format!("{} {}", sample.rpm[ch], t!("d/dk", "RPM")), p.text));
         }
         // The voltage regulators get hotter than anything else on the board.
@@ -597,18 +691,28 @@ pub mod tests {
 
     /// A minute in a game.
     pub fn fill(a: &mut App) {
+        fill_for(a, 61);
+    }
+
+    /// Measurements of so many seconds
+    pub fn fill_for(a: &mut App, seconds: usize) {
         let gb = |n: f32| (n * (1u64 << 30) as f32) as u64;
         a.hw.module_temp = Some(41.5);
         let choice = a.system.choice(&a.disks);
-        for i in 0..KEEP + 1 {
+        for i in 0..seconds {
             let x = i as f32;
             let wave = |a: f32, b: f32| (x / a).sin() * (x / b).cos();
-            let cores = (0..16).map(|c| (34.0 + 30.0 * ((c * 7 + i) as f32).sin()).clamp(1.0, 100.0)).collect();
+            let core = |c: usize| {
+                let c = c as f32;
+                34.0 + 22.0 * (c * 1.7 + x / 6.0).sin() + 9.0 * (c * 2.9 + x / 1.9).sin()
+            };
+            let cores = (0..16).map(|c| core(c).clamp(1.0, 100.0)).collect();
             let load = Load {
                 choice,
                 cpu: Some(36.0 + 12.0 * wave(5.0, 13.0) + 5.0 * wave(1.3, 3.0)),
                 cores,
                 clock: Some(5230.0),
+                watts: Some(71.0 + 22.0 * wave(5.0, 13.0)),
                 memory: Usage { total: gb(31.1), used: gb(17.6 + 1.2 * wave(9.0, 31.0)) },
                 cards: 2,
                 gpu: Some(Graphics {
@@ -619,6 +723,7 @@ pub mod tests {
                     shared: gb(0.2),
                     clock: Some(2790.0),
                     power: Some(74.0),
+                    watts: Some(185.0 + 40.0 * wave(7.0, 11.0)),
                     rpm: Some(1480),
                 }),
                 disk: Some(Traffic {
@@ -630,6 +735,9 @@ pub mod tests {
                 net: Some((5.4e6, 212.0e3)),
             };
             a.now = 1000 * i as u64;
+            if let Some(s) = &mut a.hw.sample {
+                s.temps[2] = Some((63.0 + 9.0 * wave(9.0, 17.0)) as i16);
+            }
             a.measured(load);
         }
         a.now += EASE;
@@ -643,7 +751,7 @@ pub mod tests {
         let load = v.load.clone().unwrap();
         let t = a.now + 1000;
         let before = v.levels(t)[CPU];
-        v.push(Load { cpu: Some(80.0), ..load.clone() }, [Some(90.0), None, None, None], t);
+        v.push(Load { cpu: Some(80.0), ..load.clone() }, [Some(90.0), None, None, None], t, 1000);
         assert_eq!(v.levels(t)[CPU], before);
         assert!(v.moving(t) && !v.moving(t + EASE));
         let half = v.levels(t + EASE / 4)[CPU].busy.unwrap();
@@ -651,9 +759,9 @@ pub mod tests {
         assert_eq!(v.levels(t + EASE)[CPU], Level { busy: Some(80.0), temp: Some(90.0) });
         // What is not known is not shown, and appears at once when it is.
         assert_eq!(v.levels(t)[GPU].temp, None);
-        v.push(load, [None, Some(61.0), None, None], t + 1000);
+        v.push(load, [None, Some(61.0), None, None], t + 1000, 1000);
         assert_eq!((v.levels(t + 1000)[CPU].temp, v.levels(t + 1000)[GPU].temp), (None, Some(61.0)));
-        assert_eq!(v.history[CPU].len(), KEEP + 1);
+        assert_eq!(v.log.last().and_then(|m| m.get(Value::Temp, GPU)), Some(61.0));
     }
 
     #[test]
@@ -673,11 +781,42 @@ pub mod tests {
             a.frame(Input::default());
             let whole = a.canvas.as_mut().unwrap().pixels();
             // Below the cards is the time.
+            assert_eq!(areas.len(), 8);
             let end = (areas[7].bottom() * scale) as usize * w as usize;
             let wrong = (0..end).filter(|&i| eased[i] != whole[i]).map(|i| (i % w as usize, i / w as usize));
             assert_eq!(wrong.collect::<Vec<_>>(), [], "{w}×{h}");
             assert!(first[..end] != whole[..end]);
         }
+    }
+
+    #[test]
+    fn the_mouse_reads_the_graphs() {
+        let mut a = demo();
+        a.page = Page::System;
+        fill(&mut a);
+        render(&mut a, 1060, 700, 1.0);
+        let small = a.system.graph_area(GPU);
+        let (x, y) = (small.x + small.w / 2.0, small.bottom() - 8.0);
+        assert!(a.needs_frame_for_move(x, y));
+        a.frame(Input { x, y, ..Input::default() });
+        assert_eq!((a.system.live, a.needs_frame_for_move(x + 5.0, y)), (Some(GPU), false));
+        // Only that graph is drawn again, and looks the same as in a whole frame.
+        let area = small;
+        a.canvas.as_mut().unwrap().set_base(Some(area));
+        a.frame(Input { x: x + 40.0, y, ..Input::default() });
+        a.canvas.as_mut().unwrap().set_base(None);
+        let part = a.canvas.as_mut().unwrap().pixels().to_vec();
+        a.frame(Input { x: x + 40.0, y, ..Input::default() });
+        assert!(part == a.canvas.as_mut().unwrap().pixels());
+        // The large graph is further down.
+        assert!(a.needs_frame_for_move(x, 5.0));
+        for _ in 0..12 {
+            a.frame(Input { x: 600.0, y: 300.0, wheel: -1.0, ..Input::default() });
+        }
+        let large = a.system.graph_area(LARGE);
+        assert!(large.h > 150.0 && large.bottom() < 700.0, "{large:?}");
+        a.frame(Input { x: large.x + 100.0, y: large.y + 60.0, ..Input::default() });
+        assert_eq!(a.system.live, Some(LARGE));
     }
 
     #[test]
@@ -690,7 +829,7 @@ pub mod tests {
         // It is on USB, so it is not asked for its temperature.
         assert_eq!(a.system.choice(&a.disks), Choice { card: 0, drive: Some(2), warm: false });
         a.measured(old);
-        assert!(a.system.history[SSD].is_empty(), "a measurement of the drive before");
+        assert_eq!(a.system.log.last().and_then(|m| m.get(Value::Busy, SSD)), None, "of the drive before");
         // A drive that was pulled out: back to the first one.
         a.system.drive = Some(77);
         assert_eq!(a.system.choice(&a.disks), Choice { card: 0, drive: Some(1), warm: true });
@@ -720,11 +859,8 @@ pub mod tests {
     #[test]
     fn time_since_the_start() {
         let minutes = |m: u64| uptime(m * 60_000);
-        let expected = if crate::lang::is_turkish() {
-            ["7 dk", "2 sa 18 dk", "3 gün 4 sa"]
-        } else {
-            ["7 min", "2 h 18 min", "3 d 4 h"]
-        };
+        let (d, h, m) = (t!("gün", "d"), t!("sa", "h"), t!("dk", "min"));
+        let expected = [format!("7 {m}"), format!("2 {h} 18 {m}"), format!("3 {d} 4 {h}")];
         assert_eq!([minutes(7), minutes(138), minutes(3 * 1440 + 245)], expected);
     }
 }

@@ -14,13 +14,19 @@ $docs = [IO.Path]::GetFullPath("$PSScriptRoot\..\docs")
 $pages = [ordered]@{
     home     = 'home'
     system   = 'system-dpi'
+    history  = 'history-one'
     fans     = 'fans-stop'
     lighting = 'lighting'
     drives   = 'drives'
-    memory   = 'memory'
+    processor = 'processor'
+    updates  = 'updates'
+    checkup  = 'checkup'
+    radar    = 'wifi-radar'
+    speed    = 'wifi-speed'
+    devices  = 'wifi-devices'
+    guest    = 'wifi-guest'
     latency  = 'wifi-latency'
     compass  = 'wifi'
-    updates  = 'updates'
 }
 
 foreach ($kind in 'en-dark', 'en-light', 'tr-dark') {

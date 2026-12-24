@@ -37,42 +37,57 @@ pub struct Route {
 impl Route {
     /// The route of a connected adapter.
     pub fn of(adapter: &GUID) -> Option<Route> {
-        let name = format!(
-            "{{{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{}}}",
-            adapter.data1,
-            adapter.data2,
-            adapter.data3,
-            adapter.data4[0],
-            adapter.data4[1],
-            adapter.data4[2..].iter().map(|b| format!("{b:02X}")).collect::<String>()
-        );
-        let flags =
-            GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
-        let mut buffer = vec![0u64; 2048];
-        for _ in 0..4 {
-            let mut size = size_of_val(&buffer[..]) as u32;
-            let first = buffer.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
-            match unsafe { GetAdaptersAddresses(AF_INET.into(), flags, null(), first, &mut size) } {
-                0 => return unsafe { find(first, &name) },
-                // ERROR_BUFFER_OVERFLOW: `size` says how much is needed.
-                111 => buffer.resize(size as usize / 8 + 256, 0),
-                _ => return None,
-            }
-        }
-        None
+        with_adapter(adapter, |a| unsafe {
+            let from = address(&a.FirstUnicastAddress.as_ref()?.Address)?;
+            let router = address(&a.FirstGatewayAddress.as_ref()?.Address)?;
+            Some(Route { from, router })
+        })
+    }
+
+    pub fn own(&self) -> u32 {
+        self.from
+    }
+
+    /// The router and a server on the internet
+    pub fn places(&self) -> [u32; 2] {
+        [self.router, u32::from_ne_bytes(SERVER)]
     }
 }
 
+/// Reads something from what Windows knows about a network adapter.
+pub fn with_adapter<T>(adapter: &GUID, read: impl Fn(&IP_ADAPTER_ADDRESSES_LH) -> Option<T>) -> Option<T> {
+    let name = format!(
+        "{{{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{}}}",
+        adapter.data1,
+        adapter.data2,
+        adapter.data3,
+        adapter.data4[0],
+        adapter.data4[1],
+        adapter.data4[2..].iter().map(|b| format!("{b:02X}")).collect::<String>()
+    );
+    let flags = GAA_FLAG_INCLUDE_GATEWAYS | GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    let mut buffer = vec![0u64; 2048];
+    for _ in 0..4 {
+        let mut size = size_of_val(&buffer[..]) as u32;
+        let first = buffer.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+        match unsafe { GetAdaptersAddresses(AF_INET.into(), flags, null(), first, &mut size) } {
+            0 => return unsafe { find(first, &name) }.and_then(read),
+            // ERROR_BUFFER_OVERFLOW: `size` says how much is needed.
+            111 => buffer.resize(size as usize / 8 + 256, 0),
+            _ => return None,
+        }
+    }
+    None
+}
+
 /// # Safety
-/// `at` is a list that Windows filled in and that is still in memory.
-unsafe fn find(mut at: *const IP_ADAPTER_ADDRESSES_LH, name: &str) -> Option<Route> {
+/// `at` is a list that Windows filled in and that stays in memory during `'a`.
+unsafe fn find<'a>(mut at: *const IP_ADAPTER_ADDRESSES_LH, name: &str) -> Option<&'a IP_ADAPTER_ADDRESSES_LH> {
     unsafe {
         while let Some(a) = at.as_ref() {
             let text = (0..64).map(|i| *a.AdapterName.add(i)).take_while(|&c| c != 0);
             if text.eq(name.bytes()) {
-                let from = address(&a.FirstUnicastAddress.as_ref()?.Address)?;
-                let router = address(&a.FirstGatewayAddress.as_ref()?.Address)?;
-                return Some(Route { from, router });
+                return Some(a);
             }
             at = a.Next;
         }
@@ -80,21 +95,27 @@ unsafe fn find(mut at: *const IP_ADAPTER_ADDRESSES_LH, name: &str) -> Option<Rou
     }
 }
 
-unsafe fn address(a: &SOCKET_ADDRESS) -> Option<u32> {
+/// # Safety
+/// The pointer in it is empty or shows an address.
+pub unsafe fn address(a: &SOCKET_ADDRESS) -> Option<u32> {
     let a = unsafe { a.lpSockaddr.cast::<SOCKADDR_IN>().as_ref()? };
     (a.sin_family == AF_INET).then_some(unsafe { a.sin_addr.S_un.S_addr })
 }
 
-struct Icmp(HANDLE);
+pub struct Icmp(HANDLE);
 
 impl Icmp {
-    fn open() -> Option<Icmp> {
+    pub fn open() -> Option<Icmp> {
         let h = unsafe { IcmpCreateFile() };
         (h != INVALID_HANDLE_VALUE && !h.is_null()).then_some(Icmp(h))
     }
 
     /// Milliseconds until the answer came; `None` if it was lost.
-    fn ping(&self, from: u32, to: u32) -> Option<f32> {
+    pub fn ping(&self, from: u32, to: u32) -> Option<f32> {
+        self.ping_within(from, to, TIMEOUT_MS)
+    }
+
+    pub fn ping_within(&self, from: u32, to: u32, timeout: u32) -> Option<f32> {
         const TEXT: [u8; 32] = [b'.'; 32];
         // Room for the reply, the text and one ICMP error.
         let mut reply = [0u64; 24];
@@ -112,7 +133,7 @@ impl Icmp {
                 null(),
                 reply.as_mut_ptr().cast(),
                 size_of_val(&reply) as u32,
-                TIMEOUT_MS,
+                timeout,
             )
         };
         // Windows counts whole milliseconds, which is too coarse for a router.

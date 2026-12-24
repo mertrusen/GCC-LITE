@@ -2,11 +2,19 @@
 
 pub mod app;
 pub mod bios;
+pub mod cable;
+pub mod channels;
 pub mod compass;
 pub mod date;
+pub mod devices;
 pub mod drivers;
+pub mod drops;
+pub mod guest;
 pub mod http;
 pub mod latency;
+pub mod names;
+pub mod repair;
+pub mod speed;
 pub mod updates;
 pub mod wlan;
 

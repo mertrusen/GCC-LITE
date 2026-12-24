@@ -74,6 +74,7 @@ system_dll!(winhttp, "winhttp.dll", windows_sys::Win32::Networking::WinHttp,
     WinHttpQueryHeaders(h: *mut c_void, what: u32, name: PCWSTR, out: *mut c_void, len: *mut u32,
         index: *mut u32) -> BOOL = 0;
     WinHttpReadData(h: *mut c_void, out: *mut c_void, len: u32, read: *mut u32) -> BOOL = 0;
+    WinHttpWriteData(h: *mut c_void, data: *const c_void, len: u32, written: *mut u32) -> BOOL = 0;
     WinHttpCloseHandle(h: *mut c_void) -> BOOL = 0;
 );
 
@@ -90,6 +91,21 @@ system_dll!(wlanapi, "wlanapi.dll", windows_sys::Win32::NetworkManagement::WiFi,
         len: *mut u32, data: *mut *mut c_void, kind: *mut WLAN_OPCODE_VALUE_TYPE) -> u32 = ERROR_NOT_SUPPORTED;
     WlanSetInterface(client: HANDLE, interface: *const GUID, what: WLAN_INTF_OPCODE, len: u32, data: *const c_void,
         reserved: *const c_void) -> u32 = ERROR_NOT_SUPPORTED;
+    WlanScan(client: HANDLE, interface: *const GUID, ssid: *const DOT11_SSID, more: *const WLAN_RAW_DATA,
+        reserved: *const c_void) -> u32 = ERROR_NOT_SUPPORTED;
+    WlanGetProfile(client: HANDLE, interface: *const GUID, name: PCWSTR, reserved: *const c_void, xml: *mut PWSTR,
+        flags: *mut u32, access: *mut u32) -> u32 = ERROR_NOT_SUPPORTED;
+    WlanConnect(client: HANDLE, interface: *const GUID, how: *const WLAN_CONNECTION_PARAMETERS,
+        reserved: *const c_void) -> u32 = ERROR_NOT_SUPPORTED;
+    WlanDisconnect(client: HANDLE, interface: *const GUID, reserved: *const c_void) -> u32 = ERROR_NOT_SUPPORTED;
+);
+
+system_dll!(wevtapi, "wevtapi.dll", windows_sys::Win32::System::EventLog,
+    EvtQuery(session: EVT_HANDLE, path: PCWSTR, query: PCWSTR, flags: u32) -> EVT_HANDLE = 0;
+    EvtNext(all: EVT_HANDLE, size: u32, events: *mut isize, timeout: u32, flags: u32, returned: *mut u32) -> BOOL = 0;
+    EvtRender(context: EVT_HANDLE, event: EVT_HANDLE, flags: u32, size: u32, out: *mut c_void, used: *mut u32,
+        count: *mut u32) -> BOOL = 0;
+    EvtClose(event: EVT_HANDLE) -> BOOL = 0;
 );
 
 system_dll!(iphlpapi, "iphlpapi.dll", windows_sys::Win32::NetworkManagement::IpHelper,
@@ -97,11 +113,25 @@ system_dll!(iphlpapi, "iphlpapi.dll", windows_sys::Win32::NetworkManagement::IpH
         list: *mut IP_ADAPTER_ADDRESSES_LH, len: *mut u32) -> u32 = ERROR_NOT_SUPPORTED;
     GetIfTable2(table: *mut *mut MIB_IF_TABLE2) -> u32 = ERROR_NOT_SUPPORTED;
     FreeMibTable(memory: *const c_void) -> () = ();
+    GetIpNetTable2(family: u16, table: *mut *mut MIB_IPNET_TABLE2) -> u32 = ERROR_NOT_SUPPORTED;
     IcmpCreateFile() -> HANDLE = null_mut();
     IcmpCloseHandle(icmp: HANDLE) -> BOOL = 0;
     IcmpSendEcho2Ex(icmp: HANDLE, event: HANDLE, apc: windows_sys::Win32::System::IO::PIO_APC_ROUTINE,
         context: *const c_void, from: u32, to: u32, data: *const c_void, len: u16,
         options: *const IP_OPTION_INFORMATION, reply: *mut c_void, reply_len: u32, timeout: u32) -> u32 = 0;
+);
+
+system_dll!(ws2_32, "ws2_32.dll", windows_sys::Win32::Networking::WinSock,
+    WSAStartup(version: u16, data: *mut WSADATA) -> i32 = -1;
+    WSACleanup() -> i32 = -1;
+    GetNameInfoW(address: *const SOCKADDR, len: i32, name: PWSTR, name_len: u32, service: PWSTR, service_len: u32,
+        flags: i32) -> i32 = -1;
+    socket(af: i32, kind: i32, protocol: i32) -> SOCKET = INVALID_SOCKET;
+    bind(s: SOCKET, address: *const SOCKADDR, len: i32) -> i32 = -1;
+    setsockopt(s: SOCKET, level: i32, option: i32, value: PCSTR, len: i32) -> i32 = -1;
+    sendto(s: SOCKET, data: PCSTR, len: i32, flags: i32, to: *const SOCKADDR, to_len: i32) -> i32 = -1;
+    recvfrom(s: SOCKET, data: PSTR, len: i32, flags: i32, from: *mut SOCKADDR, from_len: *mut i32) -> i32 = -1;
+    closesocket(s: SOCKET) -> i32 = -1;
 );
 
 system_dll!(hid, "hid.dll", windows_sys::Win32::Devices::HumanInterfaceDevice,
@@ -146,6 +176,8 @@ mod tests {
             dwmapi::missing(),
             iphlpapi::missing(),
             ole32::missing(),
+            wevtapi::missing(),
+            ws2_32::missing(),
         ]
         .concat();
         assert!(missing.is_empty(), "{missing:?}");

@@ -70,6 +70,11 @@ impl Rect {
         self.w -= w;
         rect(self.x + self.w, self.y, w, self.h)
     }
+    pub fn take_bottom(&mut self, h: f32) -> Rect {
+        let h = h.min(self.h);
+        self.h -= h;
+        rect(self.x, self.y + self.h, self.w, h)
+    }
     pub fn gap(&mut self, d: f32) {
         self.top(d);
     }
@@ -145,6 +150,10 @@ pub fn lerp(a: u32, b: u32, t: f32) -> u32 {
 fn cover(d: f32) -> u32 {
     ((0.5 - d).clamp(0.0, 1.0) * 256.0) as u32
 }
+
+// What did not fit into its place, for the tests
+#[cfg(test)]
+thread_local!(pub static CUT: std::cell::RefCell<std::collections::BTreeSet<String>> = Default::default());
 
 impl Canvas {
     pub fn new(width: i32, height: i32, scale: f32) -> Option<Canvas> {
@@ -414,50 +423,30 @@ impl Canvas {
         });
     }
 
-    /// An arc that shines onto what is around it. `paint` gives the colour at an
-    /// angle, `reach` is how far the light goes and `strength` how bright it is.
-    pub fn glow_arc(
+    /// A ring of short lines, like on an instrument: `count` of them over `sweep`
+    /// degrees, between two radii. `paint` gives each its colour.
+    pub fn ticks(
         &mut self,
-        cx: f32,
-        cy: f32,
-        r: f32,
+        (cx, cy): (f32, f32),
+        (inner, outer): (f32, f32),
         thick: f32,
-        (from, to): (f32, f32),
-        reach: f32,
-        strength: f32,
-        paint: impl Fn(f32) -> u32,
+        (from, sweep): (f32, f32),
+        count: usize,
+        paint: impl Fn(usize) -> u32,
     ) {
         let s = self.scale;
-        let (cx, cy, r, half, reach) = (cx * s, cy * s, r * s, thick * s / 2.0, reach * s);
-        let end = |deg: f32| {
-            let a = deg.to_radians();
-            (cx + r * a.sin(), cy - r * a.cos())
-        };
-        let (a, b) = (end(from), end(to));
-        let (sweep, start) = ((to - from).max(0.0), from.rem_euclid(360.0));
-        let outer = half + reach;
-        self.ring_band(cx, cy, r - outer, r + outer, |x, y, d| {
-            let angle = after(bearing(x - cx, y - cy), start);
-            let (e, along) = if angle <= sweep {
-                ((d - r).abs() - half, angle)
-            } else {
-                let (first, last) = (long(x - a.0, y - a.1), long(x - b.0, y - b.1));
-                (first.min(last) - half, if first < last { 0.0 } else { sweep })
-            };
-            let light = (1.0 - e.max(0.0) / reach).max(0.0).powi(2) * strength;
-            (paint(from + along), cover(e).max((light * 256.0) as u32))
-        });
-    }
-
-    /// A soft light that fades towards `r`.
-    pub fn glow(&mut self, cx: f32, cy: f32, r: f32, color: u32, strength: f32) {
-        let s = self.scale;
-        let (cx, cy, r) = (cx * s, cy * s, r * s);
-        // Further out it is weaker than one step of the colours.
-        let seen = r * (1.0 - (1.0 / (strength * 256.0).max(1.0)).sqrt());
-        self.ring_band(cx, cy, 0.0, seen, |_, _, d| {
-            let k = (1.0 - d / r).max(0.0);
-            (color, (k * k * strength * 256.0) as u32)
+        let (cx, cy, r0, r1, half) = (cx * s, cy * s, inner * s, outer * s, thick * s / 2.0);
+        let step = sweep / (count.max(2) - 1) as f32;
+        let colors: Vec<u32> = (0..count).map(paint).collect();
+        let (mid, reach) = ((r0 + r1) / 2.0, (r1 - r0) / 2.0 - half);
+        let start = (from - step / 2.0).rem_euclid(360.0);
+        self.ring_band(cx, cy, r0, r1, |x, y, d| {
+            let along = after(bearing(x - cx, y - cy), start) / step;
+            let Some(&color) = colors.get(along as usize) else { return (0, 0) };
+            // Across the line and beyond its end
+            let side = (along.fract() - 0.5) * step.to_radians() * d;
+            let end = ((d - mid).abs() - reach).max(0.0);
+            (color, cover(long(side, end) - half))
         });
     }
 
@@ -668,6 +657,10 @@ impl Canvas {
 
     /// One line of text, shortened with three dots if it does not fit.
     pub fn text(&self, r: Rect, s: &str, font: Font, color: u32, align: Align) {
+        #[cfg(test)]
+        if self.measure(s, font) > r.w + 1.0 {
+            CUT.with_borrow_mut(|c| c.insert(s.into()));
+        }
         let a = match align {
             Align::Left => DT_LEFT,
             Align::Center => DT_CENTER,
@@ -679,6 +672,10 @@ impl Canvas {
     /// Text with line breaks. Returns its height.
     pub fn paragraph(&self, r: Rect, s: &str, font: Font, color: u32) -> f32 {
         let h = self.paragraph_height(r.w, s, font);
+        #[cfg(test)]
+        if h > r.h + 1.0 {
+            CUT.with_borrow_mut(|c| c.insert(s.into()));
+        }
         self.draw_text(rect(r.x, r.y, r.w, h.max(r.h)), s, font, color, DT_LEFT | DT_TOP | DT_WORDBREAK);
         h
     }
@@ -765,33 +762,6 @@ pub fn new_icons() -> bool {
     icon_face() == "Segoe Fluent Icons"
 }
 
-/// 0xRRGGBB from hue (0–360), saturation and brightness (0–1).
-pub fn hsv(h: f32, s: f32, v: f32) -> u32 {
-    let h = h.rem_euclid(360.0) / 60.0;
-    let f = |n: f32| {
-        let k = (n + h) % 6.0;
-        let c = v - v * s * k.min(4.0 - k).clamp(0.0, 1.0);
-        (c * 255.0).round() as u32
-    };
-    f(5.0) << 16 | f(3.0) << 8 | f(1.0)
-}
-
-pub fn to_hsv(rgb: u32) -> (f32, f32, f32) {
-    let [_, r, g, b] = rgb.to_be_bytes().map(|c| c as f32 / 255.0);
-    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
-    let d = max - min;
-    let h = if d == 0.0 {
-        0.0
-    } else if max == r {
-        60.0 * ((g - b) / d).rem_euclid(6.0)
-    } else if max == g {
-        60.0 * ((b - r) / d + 2.0)
-    } else {
-        60.0 * ((r - g) / d + 4.0)
-    };
-    (h, if max == 0.0 { 0.0 } else { d / max }, max)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -823,24 +793,14 @@ mod tests {
     }
 
     #[test]
-    fn hsv_round_trip() {
-        for c in [0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF, 0x000000, 0x20C8FF, 0x808080, 0xFF5A00] {
-            let (h, s, v) = to_hsv(c);
-            assert_eq!(hsv(h, s, v), c, "{c:06X}");
-        }
-        assert_eq!(hsv(360.0, 1.0, 1.0), 0xFF0000);
-    }
-
-    #[test]
     fn drawing_outside_the_surface_is_harmless() {
         let mut c = Canvas::new(60, 40, 1.5).unwrap();
         c.clear(0x101010);
         c.round(rect(-50.0, -50.0, 500.0, 500.0), 20.0, 0x202020);
         c.disc(-5.0, 100.0, 30.0, 0xFF0000);
         c.arc(20.0, 10.0, 60.0, 8.0, -130.0, 130.0, 0x00FF00);
-        c.glow_arc(20.0, 10.0, 60.0, 8.0, (-130.0, 130.0), 9.0, 0.5, |_| 0x00FF00);
-        c.glow_arc(20.0, 10.0, 5.0, 4.0, (-130.0, -130.0), 9.0, 0.5, |_| 0x00FF00);
-        c.glow(-5.0, 60.0, 80.0, 0xFF0000, 0.5);
+        c.ticks((20.0, 10.0), (50.0, 60.0), 2.0, (-130.0, 260.0), 40, |i| i as u32);
+        c.ticks((20.0, 10.0), (1.0, 2.0), 9.0, (0.0, 0.0), 1, |_| 0x00FF00);
         c.wedge(20.0, 10.0, 5.0, 90.0, 40.0, 30.0, 0x00FF00);
         c.polyline(&[(-100.0, -10.0), (10.0, 10.0), (300.0, 90.0)], 3.0, 0xFFFFFF);
         c.area(&[(-10.0, 5.0), (90.0, 20.0)], 60.0, 0x0000FF, 0.4);

@@ -27,8 +27,8 @@ const ENTRY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GCC LI
 pub struct Options {
     pub start: Start,
     pub desktop: bool,
-    /// Switch off the fan service of GCC
-    pub gcc_off: bool,
+    /// Give the fans the recommended setting at the first start
+    pub stock: bool,
 }
 
 impl Options {
@@ -39,7 +39,7 @@ impl Options {
             Start::Tray => "tray",
         };
         let flag = |on: bool, text: &'static str| if on { text } else { "" };
-        format!("--start={start}{}{}", flag(self.desktop, " --desktop"), flag(self.gcc_off, " --gcc-off"))
+        format!("--start={start}{}{}", flag(self.desktop, " --desktop"), flag(self.stock, " --stock-fans"))
     }
 
     /// Without `--start` the program starts with Windows, in the tray.
@@ -53,7 +53,7 @@ impl Options {
                 _ => Start::Tray,
             },
             desktop: has("--desktop"),
-            gcc_off: has("--gcc-off"),
+            stock: has("--stock-fans"),
         }
     }
 }
@@ -108,10 +108,12 @@ pub fn install(o: &Options, mut cfg: Config) -> io::Result<()> {
     if o.start != Start::Off || startup::exists() {
         startup::set(o.start, &cfg)?;
     }
-    if o.gcc_off && service::state() == Service::Running && service::switch(false).is_ok() {
+    cfg.stock |= o.stock;
+    // Two programs must not write to the same fans. Removing this one brings it back.
+    if service::state() == Service::Running && service::switch(false).is_ok() {
         cfg.gcc_off = true;
-        cfg.save()?;
     }
+    cfg.save()?;
     std::process::Command::new(exe()).spawn()?;
     Ok(())
 }
@@ -183,6 +185,9 @@ pub fn remove(cfg: &Config, settings: bool) -> io::Result<()> {
     }
     if cfg.gcc_off && service::state() == Service::Disabled {
         let _ = service::switch(true);
+    }
+    if cfg.gcc_start_off {
+        let _ = startup::gcc(true);
     }
     for link in [start_menu_link(), desktop_link()].into_iter().flatten() {
         remove_file(&link)?;
@@ -308,8 +313,8 @@ mod tests {
     #[test]
     fn options_survive_the_command_line() {
         for start in [Start::Off, Start::Apply, Start::Tray] {
-            for (desktop, gcc_off) in [(false, false), (true, false), (false, true), (true, true)] {
-                let o = Options { start, desktop, gcc_off };
+            for (desktop, stock) in [(false, false), (true, false), (false, true), (true, true)] {
+                let o = Options { start, desktop, stock };
                 let args: Vec<String> = o.arguments().split(' ').map(String::from).collect();
                 assert_eq!(Options::parse(&args), o);
             }
@@ -330,7 +335,7 @@ mod tests {
             return;
         }
         let cfg = || Config::new(PathBuf::from("x.ini"));
-        let o = Options { start: Start::Tray, desktop: true, gcc_off: true };
+        let o = Options { start: Start::Tray, desktop: true, stock: true };
         assert_eq!(install(&o, cfg()).unwrap_err().raw_os_error(), Some(5));
         assert_eq!(remove(&cfg(), true).unwrap_err().raw_os_error(), Some(5));
     }

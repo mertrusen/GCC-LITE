@@ -5,25 +5,27 @@ use std::time::Instant;
 use super::super::gfx::{Align, Font, Rect, lerp, rect};
 use super::super::kit::{Key, Look, Ui, icon, id};
 use super::super::{Action, App};
-use super::home::{percent, preset_name};
-use super::profiles::{self, Ask, Naming};
+use super::home::preset_name;
+use super::profiles::{self, Naming, Step};
 use super::{hardware_gate, header};
 use crate::hw::board::FANS;
 use crate::hw::curve::{Curve, FanCfg, MAX_HYST, POINTS, Preset, Role, STOP_MAX, STOP_MIN, to_percent};
 use crate::hw::fan::Sample;
-use crate::lang::{self, pick};
-use crate::service::Service;
+use crate::lang::{fill, percent, pick};
 use crate::t;
 use crate::worker::{BOOST_SECS, Cmd, State};
 
 pub struct View {
     pub selected: usize,
-    /// Changes that are not applied yet
+    /// A change that is still being made: a point that is dragged, keys held down
     pub draft: [Option<FanCfg>; FANS],
     /// Distance between mouse and point while a point is dragged
     grab: (f32, f32),
     pub naming: Option<Naming>,
-    pub ask: Option<Ask>,
+    /// The question whether to delete the profile is open.
+    pub deleting: bool,
+    /// Changes of the active profile, the newest last
+    pub undo: Vec<Step>,
     /// Since when a fan has had no power, ms; 0 while it has
     idle: [u64; FANS],
 }
@@ -31,7 +33,15 @@ pub struct View {
 impl Default for View {
     fn default() -> Self {
         // No header is selected; the first spinning fan will be.
-        View { selected: usize::MAX, draft: [None; FANS], grab: (0.0, 0.0), naming: None, ask: None, idle: [0; FANS] }
+        View {
+            selected: usize::MAX,
+            draft: [None; FANS],
+            grab: (0.0, 0.0),
+            naming: None,
+            deleting: false,
+            undo: Vec::new(),
+            idle: [0; FANS],
+        }
     }
 }
 
@@ -93,50 +103,28 @@ fn source_temp(hw: &State, ch: usize, input: Option<u8>, s: &Sample) -> Option<i
 
 pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
     let title = t!("Fanlar", "Fans");
-    let sub = t!(
-        "Eğriler çipin kendisinde çalışır; program kapalıyken de geçerlidir.",
-        "Curves run inside the chip and keep working when the program is closed."
-    );
     let mut line = rect(r.x, r.y, r.w, 34.0);
     line.left(ui.c.measure(title, Font::Heading) + 16.0);
-    let mut r = header(ui, r, title, sub);
+    let mut r = header(ui, r, title, "");
     if hardware_gate(app, ui, &mut r) {
         return;
     }
     profiles::bar(app, ui, line);
     profiles::question(app, ui, &mut r);
-    if app.gcc == Service::Running {
-        let text = t!(
-            "GIGABYTE Control Center'ın fan hizmeti çalışıyor ve kendi ayarını geri yazabilir. Fanları buradan yöneteceksen kapat; Ayarlar'dan geri açabilirsin.",
-            "GIGABYTE Control Center's fan service is running and may write its own settings back. Turn it off to control the fans here; you can turn it on again in Settings."
-        );
-        let label =
-            if app.gcc_busy { t!("Kapatılıyor…", "Turning off…") } else { t!("Hizmeti kapat", "Turn it off") };
-        let w = ui.button_width("", label);
-        let line = r.top(ui.note_height(r.w, text, w + 14.0));
-        ui.note(line, icon::WARN, text, true, w + 14.0);
-        let button = rect(line.right() - w - 12.0, line.y + (line.h - 32.0) / 2.0, w, 32.0);
-        ui.enabled = !app.gcc_busy;
-        if ui.button(button, id("service", 0), "", label, Look::Normal) {
-            app.act(Action::GccService(false));
-        }
-        ui.enabled = true;
-        r.gap(12.0);
-    }
     if app.hw.missing > 0 {
-        let text = if lang::is_turkish() {
-            format!("Bu kartın {} fan başlığına ulaşılamıyor. BIOS'u güncellemek çözebilir.", app.hw.missing)
-        } else {
-            format!("{} fan headers of this board cannot be reached. A BIOS update may help.", app.hw.missing)
-        };
+        let text = t!(
+            "Bu kartın {0} fan başlığına ulaşılamıyor. BIOS'u güncellemek çözebilir.",
+            "{0} fan headers of this board cannot be reached. A BIOS update may help."
+        );
+        let text = fill(text, &[&app.hw.missing]);
         let line = r.top(ui.note_height(r.w, &text, 0.0));
         ui.note(line, icon::INFO, &text, false, 0.0);
         r.gap(12.0);
     }
     if app.hw.labels.is_some_and(|l| !l.known) {
         let text = t!(
-            "Bu kart listede yok; fan ve sıcaklık adları tahmindir. Hangi fanın hangisi olduğunu \"Fanı bul\" ile öğren.",
-            "This board is not in the list, so fan and temperature names are guesses. Use \"Find this fan\" to tell them apart."
+            "Bu kart listede yok, fan ve sıcaklık adları tahmindir.",
+            "This board is not listed, so the names of fans and temperatures are guesses."
         );
         let line = r.top(ui.note_height(r.w, text, 0.0));
         ui.note(line, icon::INFO, text, false, 0.0);
@@ -171,7 +159,7 @@ fn fan_list(app: &mut App, ui: &mut Ui, r: Rect, sample: &Sample) {
             }
             ui.ring(row, 7.0, s);
             let live = sample.rpm[ch] > 0;
-            let name = labels.fans[ch].map_or("Fan", |f| pick(f.0));
+            let name = labels.fans[ch].map_or(t!("Fan", "Fan"), |f| pick(f.0));
             let ink = if on {
                 p.accent
             } else if live {
@@ -183,9 +171,6 @@ fn fan_list(app: &mut App, ui: &mut Ui, r: Rect, sample: &Sample) {
             ui.text(rect(text.x, text.y, text.w - 52.0, text.h), name, if on { Font::Strong } else { Font::Body }, ink);
             let rpm = if live { sample.rpm[ch].to_string() } else { "–".into() };
             ui.right(text, &rpm, Font::Strong, if live { p.text } else { p.faint });
-            if app.fans.draft[ch].is_some() {
-                ui.c.disc(row.x + 5.0, row.y + row.h / 2.0, 3.0, p.warn);
-            }
             if s.clicked {
                 app.fans.selected = ch;
             }
@@ -204,7 +189,10 @@ fn editor(app: &mut App, ui: &mut Ui, r: Rect, sample: &Sample) {
     };
     let Some((name, default_role)) = labels.fans[ch] else { return };
     let role = app.cfg.role(ch, default_role);
-    let mut cfg = app.fans.draft[ch].unwrap_or(applied);
+    // What was chosen; the chip may need a moment to get there.
+    let held = app.cfg.fans[ch].cfg.unwrap_or(applied);
+    let before = app.fans.draft[ch].unwrap_or(held);
+    let mut cfg = before;
     let boosting = app.hw.boost;
 
     // Name, speed and, where a pump can be connected, what it is
@@ -212,7 +200,7 @@ fn editor(app: &mut App, ui: &mut Ui, r: Rect, sample: &Sample) {
     if default_role == Role::Pump {
         let w = 176.0;
         let pump = role == Role::Pump;
-        let labels = [t!("Pompa", "Pump"), "Fan"];
+        let labels = [t!("Pompa", "Pump"), t!("Fan", "Fan")];
         if let Some(n) = ui.segment(head.take_right(w), "role", &labels, Some(usize::from(!pump))) {
             app.cfg.fans[ch].pump = Some(n == 0);
             app.act(Action::Save);
@@ -236,12 +224,10 @@ fn editor(app: &mut App, ui: &mut Ui, r: Rect, sample: &Sample) {
 
     // Ready-made curves
     let presets = Preset::ALL.map(preset_name);
-    let now = Preset::ALL.iter().position(|&x| Curve::preset(x, role) == cfg.curve);
+    let sources = app.hw.sources[ch];
+    let now = Preset::ALL.iter().position(|x| x.setting(role, sources, cfg).curve == cfg.curve);
     if let Some(n) = ui.segment(b.top(36.0), "preset", &presets, now) {
-        cfg.curve = Curve::preset(Preset::ALL[n], role);
-        if Preset::ALL[n] == Preset::Full {
-            cfg.stop = None;
-        }
+        cfg = Preset::ALL[n].setting(role, sources, cfg);
     }
     b.gap(12.0);
 
@@ -263,26 +249,25 @@ fn editor(app: &mut App, ui: &mut Ui, r: Rect, sample: &Sample) {
         stop_row(ui, stop, &mut cfg, slowest);
     }
 
-    app.fans.draft[ch] = (cfg != applied).then_some(cfg);
-    let changed = app.fans.draft[ch].is_some();
+    app.fans.draft[ch] = (cfg != held).then_some(cfg);
+    if cfg != before && ui.i.key.is_some() {
+        // More key presses may follow; they count as one change.
+        app.act(Action::Settle);
+    } else if cfg != before && !ui.i.down || ui.i.released {
+        app.commit();
+        ui.m.again = true;
+    }
 
     let mut line = buttons;
-    ui.enabled = changed && boosting.is_none();
-    let label = t!("Uygula", "Apply");
-    let w = ui.button_width(icon::CHECK, label);
-    if ui.button(line.left(w), id("apply", 0), icon::CHECK, label, Look::Primary) {
-        let cfg = role.secure(cfg);
-        app.cfg.fans[ch].cfg = Some(cfg);
-        app.fans.draft[ch] = None;
-        app.act(Action::Hw(Cmd::Fan(ch, cfg)));
-        app.act(Action::Save);
+    let label = t!("Geri al", "Undo");
+    let w = ui.button_width(icon::UNDO, label);
+    ui.enabled = app.can_undo();
+    let key = ui.enabled && ui.i.key == Some(Key::Undo) && app.fans.naming.is_none();
+    if ui.button(line.left(w), id("undo", 0), icon::UNDO, label, Look::Normal) || key {
+        app.undo();
+        ui.m.again = true;
     }
-    line.left(8.0);
-    let label = t!("Vazgeç", "Discard");
-    let w = ui.button_width("", label);
-    if changed && ui.button(line.left(w), id("cancel", 0), "", label, Look::Quiet) {
-        app.fans.draft[ch] = None;
-    }
+    line.left(14.0);
 
     let left = boosting.filter(|b| b.0 == ch).map(|b| b.1.saturating_duration_since(Instant::now()).as_secs() + 1);
     let label = match left {
@@ -296,27 +281,8 @@ fn editor(app: &mut App, ui: &mut Ui, r: Rect, sample: &Sample) {
             app.act(Action::Hw(Cmd::EndBoost));
         } else {
             app.act(Action::Hw(Cmd::Boost(ch)));
-            app.say(
-                t!(
-                    "Bu fan 15 saniye boyunca hızlanacak. Sesinden ya da artan devrinden bulabilirsin.",
-                    "This fan speeds up for 15 seconds. Find it by its sound or its rising RPM."
-                ),
-                false,
-            );
+            app.say(t!("Bu fan 15 saniye hızlanacak.", "This fan speeds up for 15 seconds."), false);
         }
-    }
-    line.take_right(8.0);
-    let original = app.cfg.fans[ch].original.clone();
-    ui.enabled = boosting.is_none() && original.is_some() && app.cfg.fans[ch].cfg.is_some();
-    let label = t!("İlk ayara dön", "Restore original");
-    let w = ui.button_width(icon::UNDO, label);
-    if ui.button(line.take_right(w), id("original", 0), icon::UNDO, label, Look::Normal)
-        && let Some(raw) = original
-    {
-        app.cfg.fans[ch].cfg = None;
-        app.fans.draft[ch] = None;
-        app.act(Action::Hw(Cmd::Restore(ch, raw)));
-        app.act(Action::Save);
     }
     ui.enabled = true;
 }
@@ -361,19 +327,22 @@ fn stop_row(ui: &mut Ui, mut r: Rect, cfg: &mut FanCfg, slowest: Option<u16>) {
     }
     r.left(12.0);
     let name = t!("Soğukken fanı durdur", "Stop the fan while it is cool");
-    let (hint, ink) = match slowest {
-        Some(rpm) if lang::is_turkish() => (format!("Bu fan durmuyor, en düşük hızı {rpm} d/dk."), p.warn),
-        Some(rpm) => (format!("This fan does not stop, its lowest speed is {rpm} RPM."), p.warn),
-        None => {
-            let hint = t!("Duramayan fan en düşük hızında döner.", "A fan that cannot stop keeps its lowest speed.");
-            (hint.to_string(), p.dim)
-        }
-    };
-    let w = ui.c.measure(name, Font::Body).max(ui.c.measure(&hint, Font::Small)) + 20.0;
+    let hint = slowest.map(|rpm| {
+        fill(
+            t!("Bu fan durmuyor, en düşük hızı {0} d/dk.", "This fan does not stop, its lowest speed is {0} RPM."),
+            &[&rpm],
+        )
+    });
+    let w = ui.c.measure(name, Font::Body).max(hint.as_ref().map_or(0.0, |h| ui.c.measure(h, Font::Small))) + 20.0;
     let text = r.left(w.min(r.w - 180.0));
     let mid = r.y + r.h / 2.0;
-    ui.text(rect(text.x, mid - 20.0, text.w, 20.0), name, Font::Body, p.text);
-    ui.text(rect(text.x, mid, text.w, 18.0), &hint, Font::Small, ink);
+    match hint {
+        Some(hint) => {
+            ui.text(rect(text.x, mid - 20.0, text.w, 20.0), name, Font::Body, p.text);
+            ui.text(rect(text.x, mid, text.w, 18.0), &hint, Font::Small, p.warn);
+        }
+        None => ui.text(text, name, Font::Body, p.text),
+    }
     let Some(limit) = cfg.stop else { return };
     let value = format!("< {limit} °C");
     ui.right(r.take_right(56.0), &value, Font::Strong, p.text);

@@ -3,17 +3,20 @@
 use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
-use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
+use windows_sys::Win32::Graphics::Gdi::{
+    CreateBitmap, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows_sys::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow, GetSystemMetricsForDpi};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyState, ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_BACK, VK_DELETE, VK_DOWN,
-    VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB, VK_UP,
+    GetKeyState, ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_BACK, VK_CONTROL,
+    VK_DELETE, VK_DOWN, VK_END, VK_ESCAPE, VK_HOME, VK_LEFT, VK_MENU, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_SPACE, VK_TAB,
+    VK_UP, VK_Z,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use super::gfx::Canvas;
+use super::gfx::{Align, Canvas, Font, rect};
 use super::kit::{Input, Key};
 use super::theme::Palette;
 use crate::dll::dwmapi::DwmSetWindowAttribute;
@@ -83,7 +86,8 @@ impl Pointer {
             }
             WM_MOUSEWHEEL => input.wheel = (wp >> 16) as i16 as f32 / WHEEL_DELTA as f32,
             WM_KEYDOWN => {
-                let shift = unsafe { GetKeyState(VK_SHIFT as i32) } < 0;
+                let held = |key: u16| unsafe { GetKeyState(key.into()) } < 0;
+                let shift = held(VK_SHIFT);
                 input.key = Some(match wp as u16 {
                     VK_TAB if shift => Key::BackTab,
                     VK_TAB => Key::Tab,
@@ -98,6 +102,7 @@ impl Pointer {
                     VK_END => Key::End,
                     VK_BACK => Key::Back,
                     VK_DELETE => Key::Delete,
+                    VK_Z if held(VK_CONTROL) && !held(VK_MENU) => Key::Undo,
                     _ => return None,
                 });
             }
@@ -205,6 +210,73 @@ impl Drop for Icons {
         for i in [self.large, self.small] {
             if !i.is_null() {
                 unsafe { DestroyIcon(i) };
+            }
+        }
+    }
+}
+
+/// A number as an icon for the tray.
+pub struct Number {
+    pub value: i16,
+    pub color: u32,
+    pub icon: HICON,
+}
+
+impl Number {
+    pub fn draw(hwnd: HWND, value: i16, color: u32) -> Option<Number> {
+        let size = unsafe { GetSystemMetricsForDpi(SM_CXSMICON, GetDpiForWindow(hwnd)) }.clamp(16, 64);
+        let mut pixels = digits(&value.to_string(), size)?;
+        for p in &mut pixels {
+            // White on black tells how much of a pixel is covered.
+            *p = (*p >> 8 & 0xFF) << 24 | color;
+        }
+        // Without a mask the pixels decide what can be seen through.
+        let none = vec![0u8; (size * size) as usize];
+        unsafe {
+            let mask = CreateBitmap(size, size, 1, 1, none.as_ptr().cast());
+            let image = CreateBitmap(size, size, 1, 32, pixels.as_ptr().cast());
+            let info = ICONINFO { fIcon: 1, xHotspot: 0, yHotspot: 0, hbmMask: mask, hbmColor: image };
+            let icon = CreateIconIndirect(&info);
+            DeleteObject(mask);
+            DeleteObject(image);
+            (!icon.is_null()).then_some(Number { value, color, icon })
+        }
+    }
+}
+
+impl Drop for Number {
+    fn drop(&mut self) {
+        unsafe { DestroyIcon(self.icon) };
+    }
+}
+
+/// The text in white, as large as it fits into a square.
+fn digits(text: &str, size: i32) -> Option<Vec<u32>> {
+    let side = size as f32;
+    let wide = Canvas::new(size, size, 1.0)?.measure(text, Font::Title);
+    let mut c = Canvas::new(size, size, (side / wide).min(side / 14.0))?;
+    c.clear(0);
+    let (w, h) = (side / c.scale, side / c.scale);
+    // A little wider than the icon, or the last digit would become three dots.
+    c.text(rect(-8.0, 0.0, w + 16.0, h), text, Font::Title, 0xFF_FFFF, Align::Center);
+    Some(c.pixels().to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_fill_the_icon() {
+        for size in [16, 20, 24, 32, 48] {
+            for text in ["7", "47", "88", "100"] {
+                let p = digits(text, size).unwrap();
+                let n = size as usize;
+                let lit = |x: usize, y: usize| p[y * n + x] >> 8 & 0xFF > 90;
+                let columns = (0..n).filter(|&x| (0..n).any(|y| lit(x, y))).count();
+                let rows = (0..n).filter(|&y| (0..n).any(|x| lit(x, y))).count();
+                assert!(rows * 100 >= n * if text.len() == 3 { 35 } else { 52 }, "{text} at {size}: {rows} rows");
+                assert!(text.len() == 1 || columns * 100 >= n * 75, "{text} at {size}: {columns} columns");
             }
         }
     }

@@ -1,0 +1,3923 @@
+# The interface in languages other than Turkish and English.
+# Each paragraph is the English text, exactly as in the source, and one line per
+# language. {0} and {1} are filled in by the program; # stands for a number.
+
+Default
+zh 默认
+ru Стандарт
+es Estándar
+pt Padrão
+de Standard
+
+Profile
+zh 配置
+ru Профиль
+es Perfil
+pt Perfil
+de Profil
+
+Critical warning
+zh 严重警告
+ru Критическое предупреждение
+es Aviso crítico
+pt Alerta crítico
+de Kritische Warnung
+
+Temperature
+zh 温度
+ru Температура
+es Temperatura
+pt Temperatura
+de Temperatur
+
+Available spare
+zh 可用备用空间
+ru Доступный резерв
+es Reserva disponible
+pt Reserva disponível
+de Verfügbare Reserve
+
+Spare limit
+zh 备用空间阈值
+ru Порог резерва
+es Límite de reserva
+pt Limite de reserva
+de Reservegrenze
+
+Life used
+zh 已用寿命
+ru Израсходованный ресурс
+es Vida consumida
+pt Vida útil consumida
+de Verbrauchte Lebensdauer
+
+Data read
+zh 读取数据量
+ru Прочитано данных
+es Datos leídos
+pt Dados lidos
+de Gelesene Daten
+
+Data written
+zh 写入数据量
+ru Записано данных
+es Datos escritos
+pt Dados gravados
+de Geschriebene Daten
+
+Read commands
+zh 读取命令数
+ru Команды чтения
+es Órdenes de lectura
+pt Comandos de leitura
+de Lesebefehle
+
+Write commands
+zh 写入命令数
+ru Команды записи
+es Órdenes de escritura
+pt Comandos de gravação
+de Schreibbefehle
+
+Busy time
+zh 忙碌时间
+ru Время занятости
+es Tiempo ocupado
+pt Tempo ocupado
+de Aktive Zeit
+
+Power cycles
+zh 通电次数
+ru Число включений
+es Encendidos
+pt Ciclos de energia
+de Einschaltvorgänge
+
+Power-on time
+zh 通电时间
+ru Время работы
+es Tiempo encendido
+pt Tempo ligado
+de Betriebszeit
+
+Unsafe shutdowns
+zh 不安全关机次数
+ru Небезопасные отключения
+es Apagados inseguros
+pt Desligamentos inseguros
+de Unsichere Abschaltungen
+
+Unrecovered data errors
+zh 无法恢复的数据错误
+ru Неисправленные ошибки данных
+es Errores de datos sin corregir
+pt Erros de dados não corrigidos
+de Nicht behobene Datenfehler
+
+Error log entries
+zh 错误日志条目
+ru Записи в журнале ошибок
+es Entradas del registro de errores
+pt Entradas no log de erros
+de Einträge im Fehlerprotokoll
+
+Time above warning temperature
+zh 超过警告温度的时间
+ru Время выше порога предупреждения
+es Tiempo sobre la temperatura de aviso
+pt Tempo acima da temperatura de alerta
+de Zeit über der Warntemperatur
+
+Time above critical temperature
+zh 超过临界温度的时间
+ru Время выше критической температуры
+es Tiempo sobre la temperatura crítica
+pt Tempo acima da temperatura crítica
+de Zeit über der kritischen Temperatur
+
+Read error rate
+zh 读取错误率
+ru Частота ошибок чтения
+es Tasa de errores de lectura
+pt Taxa de erros de leitura
+de Lesefehlerrate
+
+Throughput performance
+zh 吞吐性能
+ru Пропускная способность
+es Rendimiento de transferencia
+pt Desempenho de transferência
+de Durchsatzleistung
+
+Spin-up time
+zh 起转时间
+ru Время раскрутки
+es Tiempo de arranque del motor
+pt Tempo de aceleração
+de Anlaufzeit
+
+Start/stop count
+zh 启停次数
+ru Число пусков и остановок
+es Arranques y paradas
+pt Partidas e paradas
+de Start-Stopp-Zyklen
+
+Reallocated sectors
+zh 重新分配的扇区
+ru Заменённые секторы
+es Sectores reasignados
+pt Setores realocados
+de Ersetzte Sektoren
+
+Seek error rate
+zh 寻道错误率
+ru Частота ошибок позиционирования
+es Tasa de errores de búsqueda
+pt Taxa de erros de busca
+de Suchfehlerrate
+
+Seek performance
+zh 寻道性能
+ru Скорость позиционирования
+es Rendimiento de búsqueda
+pt Desempenho de busca
+de Suchleistung
+
+Spin retry count
+zh 起转重试次数
+ru Повторные попытки раскрутки
+es Reintentos de arranque del motor
+pt Novas tentativas de rotação
+de Erneute Anlaufversuche
+
+Calibration retries
+zh 校准重试次数
+ru Повторные калибровки
+es Reintentos de calibración
+pt Novas tentativas de calibração
+de Erneute Kalibrierungen
+
+Reserve blocks
+zh 备用块
+ru Резервные блоки
+es Bloques de reserva
+pt Blocos de reserva
+de Reserveblöcke
+
+Program failures
+zh 编程失败次数
+ru Ошибки записи ячеек
+es Fallos de programación
+pt Falhas de programação
+de Programmierfehler
+
+Erase failures
+zh 擦除失败次数
+ru Ошибки стирания
+es Fallos de borrado
+pt Falhas de apagamento
+de Löschfehler
+
+Cell erase count
+zh 单元擦除次数
+ru Число стираний ячеек
+es Borrados de celdas
+pt Apagamentos de células
+de Zell-Löschzyklen
+
+Unexpected power loss
+zh 意外断电
+ru Внезапные отключения питания
+es Cortes de energía inesperados
+pt Perdas de energia inesperadas
+de Unerwartete Stromausfälle
+
+Wear leveling
+zh 磨损均衡
+ru Выравнивание износа
+es Nivelación de desgaste
+pt Nivelamento de desgaste
+de Verschleißausgleich
+
+SATA downshifts
+zh SATA 降速次数
+ru Снижения скорости SATA
+es Reducciones de velocidad SATA
+pt Reduções de velocidade SATA
+de SATA-Rückstufungen
+
+End-to-end errors
+zh 端到端错误
+ru Сквозные ошибки
+es Errores de extremo a extremo
+pt Erros de ponta a ponta
+de Ende-zu-Ende-Fehler
+
+Uncorrectable errors
+zh 无法纠正的错误
+ru Неисправимые ошибки
+es Errores incorregibles
+pt Erros incorrigíveis
+de Nicht korrigierbare Fehler
+
+Command timeouts
+zh 命令超时
+ru Тайм-ауты команд
+es Órdenes agotadas
+pt Comandos expirados
+de Befehls-Zeitüberschreitungen
+
+High fly writes
+zh 高飞写入
+ru Записи с большой высоты
+es Escrituras a gran altura
+pt Gravações em altura excessiva
+de Schreibvorgänge mit zu hohem Kopf
+
+Shock events
+zh 冲击事件
+ru Удары
+es Golpes
+pt Impactos
+de Erschütterungen
+
+Power-off head parks
+zh 断电磁头归位次数
+ru Парковки при отключении
+es Aparcados del cabezal por apagado
+pt Recolhimentos ao desligar
+de Kopfparken beim Abschalten
+
+Head park cycles
+zh 磁头归位次数
+ru Парковки головок
+es Aparcados del cabezal
+pt Recolhimentos da cabeça
+de Kopfparkvorgänge
+
+Reallocation events
+zh 重新分配事件
+ru События переназначения
+es Reasignaciones
+pt Eventos de realocação
+de Neuzuweisungen
+
+Pending bad sectors
+zh 待处理的坏扇区
+ru Нестабильные секторы
+es Sectores pendientes
+pt Setores pendentes
+de Unsichere Sektoren
+
+Unreadable sectors
+zh 无法读取的扇区
+ru Нечитаемые секторы
+es Sectores ilegibles
+pt Setores ilegíveis
+de Unlesbare Sektoren
+
+Cable (CRC) errors
+zh 线缆 (CRC) 错误
+ru Ошибки кабеля (CRC)
+es Errores del cable (CRC)
+pt Erros do cabo (CRC)
+de Kabelfehler (CRC)
+
+Write error rate
+zh 写入错误率
+ru Частота ошибок записи
+es Tasa de errores de escritura
+pt Taxa de erros de gravação
+de Schreibfehlerrate
+
+Life left
+zh 剩余寿命
+ru Остаток ресурса
+es Vida restante
+pt Vida útil restante
+de Restlebensdauer
+
+Spare area
+zh 备用区域
+ru Резервная область
+es Área de reserva
+pt Área de reserva
+de Reservebereich
+
+Total written
+zh 总写入量
+ru Всего записано
+es Total escrito
+pt Total gravado
+de Insgesamt geschrieben
+
+Total read
+zh 总读取量
+ru Всего прочитано
+es Total leído
+pt Total lido
+de Insgesamt gelesen
+
+Vendor specific
+zh 厂商自定义
+ru Значение производителя
+es Propio del fabricante
+pt Específico do fabricante
+de Herstellerspezifisch
+
+CPU fan
+zh CPU 风扇
+ru Вентилятор ЦП
+es Ventilador CPU
+pt Ventoinha CPU
+de CPU-Lüfter
+
+CPU OPT / pump
+zh CPU OPT / 水泵
+ru CPU OPT / помпа
+es CPU OPT / bomba
+pt CPU OPT / bomba
+de CPU OPT / Pumpe
+
+High power pump
+zh 大功率水泵
+ru Мощная помпа
+es Bomba de alta potencia
+pt Bomba de alta potência
+de Hochleistungspumpe
+
+Chipset fan
+zh 芯片组风扇
+ru Вентилятор чипсета
+es Ventilador del chipset
+pt Ventoinha do chipset
+de Chipsatzlüfter
+
+VRM fan
+zh VRM 风扇
+ru Вентилятор VRM
+es Ventilador del VRM
+pt Ventoinha do VRM
+de VRM-Lüfter
+
+Memory fan
+zh 内存风扇
+ru Вентилятор памяти
+es Ventilador de memoria
+pt Ventoinha da memória
+de Speicherlüfter
+
+M.2 fan
+zh M.2 风扇
+ru Вентилятор M.2
+es Ventilador M.2
+pt Ventoinha M.2
+de M.2-Lüfter
+
+System fan #
+zh 机箱风扇 #
+ru Корпусной #
+es Ventilador caja #
+pt Gabinete #
+de Gehäuselüfter #
+
+System fan # / pump
+zh 机箱风扇 # / 水泵
+ru Корпусной # / помпа
+es Caja # / bomba
+pt Gabinete # / bomba
+de Gehäuse # / Pumpe
+
+Fan #
+zh 风扇 #
+ru Вентилятор #
+es Ventilador #
+pt Ventoinha #
+de Lüfter #
+
+Temperature #
+zh 温度 #
+ru Температура #
+es Temperatura #
+pt Temperatura #
+de Temperatur #
+
+Case
+zh 机箱
+ru Корпус
+es Caja
+pt Gabinete
+de Gehäuse
+
+Case 2
+zh 机箱 2
+ru Корпус 2
+es Caja 2
+pt Gabinete 2
+de Gehäuse 2
+
+External sensor #
+zh 外接传感器 #
+ru Внешний датчик #
+es Sensor externo #
+pt Sensor externo #
+de Externer Sensor #
+
+Chipset
+zh 芯片组
+ru Чипсет
+es Chipset
+pt Chipset
+de Chipsatz
+
+PCIe x16 slot
+zh PCIe x16 插槽
+ru Слот PCIe x16
+es Ranura PCIe x16
+pt Slot PCIe x16
+de PCIe-x16-Slot
+
+PCIe x16 slot 2
+zh PCIe x16 插槽 2
+ru Слот PCIe x16 2
+es Ranura PCIe x16 2
+pt Slot PCIe x16 2
+de PCIe-x16-Slot 2
+
+PCIe x8 slot
+zh PCIe x8 插槽
+ru Слот PCIe x8
+es Ranura PCIe x8
+pt Slot PCIe x8
+de PCIe-x8-Slot
+
+PCIe x4 slot
+zh PCIe x4 插槽
+ru Слот PCIe x4
+es Ranura PCIe x4
+pt Slot PCIe x4
+de PCIe-x4-Slot
+
+Board light
+zh 主板灯光
+ru Подсветка платы
+es Luz de la placa
+pt Luz da placa
+de Mainboard-Licht
+
+Board light #
+zh 主板灯光 #
+ru Плата #
+es Placa #
+pt Placa #
+de Board-Licht #
+
+Home
+zh 主页
+ru Главная
+es Inicio
+pt Início
+de Start
+
+System
+zh 系统
+ru Система
+es Sistema
+pt Sistema
+de System
+
+Fans
+zh 风扇
+ru Вентиляторы
+es Ventiladores
+pt Ventoinhas
+de Lüfter
+
+Lighting
+zh 灯光
+ru Подсветка
+es Luces
+pt Luzes
+de Beleuchtung
+
+Drives
+zh 硬盘
+ru Диски
+es Discos
+pt Discos
+de Laufwerke
+
+Memory
+zh 内存
+ru Память
+es Memoria
+pt Memória
+de Speicher
+
+Network
+zh 网络
+ru Сеть
+es Red
+pt Rede
+de Netzwerk
+
+Updates
+zh 更新
+ru Обновления
+es Novedades
+pt Atualizações
+de Updates
+
+Settings
+zh 设置
+ru Настройки
+es Ajustes
+pt Ajustes
+de Einstellungen
+
+No lighting controller found.
+zh 未找到灯光控制器。
+ru Контроллер подсветки не найден.
+es No se encontró ningún controlador de luces.
+pt Nenhum controlador de luzes encontrado.
+de Kein Beleuchtungscontroller gefunden.
+
+Running as administrator
+zh 以管理员身份运行
+ru От администратора
+es Como administrador
+pt Como administrador
+de Als Administrator
+
+Limited mode
+zh 受限模式
+ru Ограниченный режим
+es Modo limitado
+pt Modo limitado
+de Eingeschränkt
+
+This needs administrator rights.
+zh 此操作需要管理员权限。
+ru Для этого нужны права администратора.
+es Esto requiere permisos de administrador.
+pt Isto precisa de permissão de administrador.
+de Dafür sind Administratorrechte nötig.
+
+The required hardware was not found on this board.
+zh 在这块主板上未找到所需的硬件。
+ru На этой плате нет нужного оборудования.
+es Esta placa no tiene el hardware necesario.
+pt O hardware necessário não foi encontrado nesta placa.
+de Die nötige Hardware wurde auf diesem Mainboard nicht gefunden.
+
+Another program is using the hardware right now. Try again in a moment.
+zh 另一个程序正在使用该硬件，请稍后再试。
+ru Оборудование сейчас занято другой программой. Попробуйте чуть позже.
+es Otro programa está usando el hardware. Inténtalo dentro de un momento.
+pt Outro programa está usando o hardware. Tente de novo em instantes.
+de Ein anderes Programm nutzt gerade die Hardware. Versuche es gleich noch einmal.
+
+The chip did not accept this setting, so the previous one was restored.
+zh 芯片没有接受此设置，已恢复之前的设置。
+ru Чип не принял эту настройку, поэтому возвращена прежняя.
+es El chip no aceptó este ajuste y se restauró el anterior.
+pt O chip não aceitou esta configuração; a anterior foi restaurada.
+de Der Chip hat die Einstellung nicht angenommen; die vorherige gilt wieder.
+
+The fan setting was only partly written. Restart the computer; the BIOS will reset the fan.
+zh 风扇设置只写入了一部分。请重启电脑，BIOS 会重置风扇。
+ru Настройка вентилятора записана лишь частично. Перезагрузите компьютер, и BIOS сбросит вентилятор.
+es El ajuste del ventilador se escribió solo en parte. Reinicia el equipo y la BIOS lo restablecerá.
+pt A configuração da ventoinha foi gravada só em parte. Reinicie o computador e a BIOS a redefinirá.
+de Die Lüftereinstellung wurde nur teilweise geschrieben. Starte den Computer neu, dann setzt das BIOS den Lüfter zurück.
+
+An unexpected internal error occurred.
+zh 发生了意外的内部错误。
+ru Произошла непредвиденная внутренняя ошибка.
+es Se produjo un error interno inesperado.
+pt Ocorreu um erro interno inesperado.
+de Ein unerwarteter interner Fehler ist aufgetreten.
+
+Windows returned error code
+zh Windows 返回错误代码
+ru Windows вернула код ошибки
+es Windows devolvió el código de error
+pt O Windows retornou o código de erro
+de Windows meldet Fehlercode
+
+This computer has no Ethernet port.
+zh 这台电脑没有以太网接口。
+ru На этом компьютере нет порта Ethernet.
+es Este equipo no tiene puerto Ethernet.
+pt Este computador não tem porta Ethernet.
+de Dieser Computer hat keinen Ethernet-Anschluss.
+
+The cable runs at full speed and without errors.
+zh 网线全速运行，没有错误。
+ru Кабель работает на полной скорости и без ошибок.
+es El cable funciona a plena velocidad y sin errores.
+pt O cabo funciona em velocidade máxima e sem erros.
+de Das Kabel läuft mit voller Geschwindigkeit und fehlerfrei.
+
+Measure latency
+zh 测量延迟
+ru Измерить задержку
+es Medir latencia
+pt Medir latência
+de Latenz messen
+
+Link speed
+zh 连接速度
+ru Скорость связи
+es Velocidad de enlace
+pt Velocidade do link
+de Verbindungsrate
+
+Damaged packets
+zh 损坏的数据包
+ru Повреждённые пакеты
+es Paquetes dañados
+pt Pacotes danificados
+de Beschädigte Pakete
+
+Download
+zh 下载
+ru Приём
+es Descarga
+pt Download
+de Download
+
+Upload
+zh 上传
+ru Отдача
+es Subida
+pt Upload
+de Upload
+
+Traffic of the last minute
+zh 最近一分钟的流量
+ru Трафик за последнюю минуту
+es Tráfico del último minuto
+pt Tráfego do último minuto
+de Datenverkehr der letzten Minute
+
+Waiting for a cable
+zh 等待插入网线
+ru Ожидание кабеля
+es Esperando un cable
+pt Aguardando um cabo
+de Warte auf ein Kabel
+
+Allow
+zh 允许
+ru Разрешить
+es Permitir
+pt Permitir
+de Erlauben
+
+Hidden network
+zh 隐藏网络
+ru Скрытая сеть
+es Red oculta
+pt Rede oculta
+de Verstecktes Netzwerk
+
+Searching…
+zh 正在搜索…
+ru Поиск…
+es Buscando…
+pt Procurando…
+de Suche läuft…
+
+Search again
+zh 重新搜索
+ru Искать снова
+es Buscar otra vez
+pt Procurar de novo
+de Erneut suchen
+
+Channels
+zh 信道
+ru Каналы
+es Canales
+pt Canais
+de Kanäle
+
+Looking for networks around here…
+zh 正在查找附近的网络…
+ru Ищем сети поблизости…
+es Buscando redes cercanas…
+pt Procurando redes por perto…
+de Netzwerke in der Nähe werden gesucht…
+
+There is no network on this band.
+zh 该频段上没有网络。
+ru В этом диапазоне сетей нет.
+es No hay redes en esta banda.
+pt Não há redes nesta banda.
+de Auf diesem Band gibt es kein Netzwerk.
+
+Channel
+zh 信道
+ru Канал
+es Canal
+pt Canal
+de Kanal
+
+Width
+zh 带宽
+ru Ширина
+es Ancho
+pt Largura
+de Breite
+
+Signal
+zh 信号
+ru Сигнал
+es Señal
+pt Sinal
+de Signal
+
+The drive reports that it will fail soon. Back up your data now.
+zh 硬盘报告即将发生故障。请立即备份数据。
+ru Диск сообщает о скором отказе. Сразу сделайте резервную копию.
+es La unidad avisa de que fallará pronto. Haz una copia de tus datos ahora.
+pt O disco avisa que vai falhar em breve. Faça backup dos dados agora.
+de Das Laufwerk meldet einen baldigen Ausfall. Sichere deine Daten sofort.
+
+The spare cells are running out. Back up your data and replace the drive.
+zh 备用单元即将耗尽。请备份数据并更换硬盘。
+ru Резервные ячейки заканчиваются. Сделайте копию данных и замените диск.
+es Se agotan las celdas de reserva. Haz una copia de tus datos y cambia la unidad.
+pt As células de reserva estão acabando. Faça backup e troque o disco.
+de Die Reservezellen gehen zur Neige. Sichere deine Daten und ersetze das Laufwerk.
+
+The drive no longer accepts writes; it can only be read.
+zh 硬盘不再接受写入，只能读取。
+ru Диск больше не принимает запись, доступно только чтение.
+es La unidad ya no admite escrituras; solo se puede leer.
+pt O disco não aceita mais gravações; só pode ser lido.
+de Das Laufwerk nimmt keine Schreibvorgänge mehr an und lässt sich nur noch lesen.
+
+The drive reports that it is no longer reliable. Back up your data now.
+zh 硬盘报告自身已不可靠。请立即备份数据。
+ru Диск сообщает, что больше не надёжен. Сразу сделайте резервную копию.
+es La unidad avisa de que ya no es fiable. Haz una copia de tus datos ahora.
+pt O disco avisa que não é mais confiável. Faça backup dos dados agora.
+de Das Laufwerk meldet, dass es nicht mehr zuverlässig ist. Sichere deine Daten sofort.
+
+It is close to the end of its rated life.
+zh 已接近额定寿命的终点。
+ru Ресурс диска почти исчерпан.
+es Está cerca del final de su vida útil prevista.
+pt Está perto do fim da vida útil prevista.
+de Es ist fast am Ende seiner vorgesehenen Lebensdauer.
+
+The drive is too hot.
+zh 硬盘温度过高。
+ru Диск перегрелся.
+es La unidad está demasiado caliente.
+pt O disco está quente demais.
+de Das Laufwerk ist zu heiß.
+
+{0} bad sectors. Back up your data.
+zh {0} 个坏扇区。请备份数据。
+ru Плохих секторов: {0}. Сделайте резервную копию.
+es {0} sectores defectuosos. Haz una copia de tus datos.
+pt {0} setores defeituosos. Faça backup dos dados.
+de {0} defekte Sektoren. Sichere deine Daten.
+
+{0} times data could not be read back. Back up your data.
+zh 有 {0} 次数据无法读回。请备份数据。
+ru Не удалось прочитать данные, раз: {0}. Сделайте резервную копию.
+es {0} veces no se pudieron leer los datos. Haz una copia de tus datos.
+pt {0} vezes os dados não puderam ser lidos. Faça backup dos dados.
+de {0}-mal ließen sich Daten nicht zurücklesen. Sichere deine Daten.
+
+hard disk
+zh 机械硬盘
+ru жёсткий диск
+es disco duro
+pt disco rígido
+de Festplatte
+
+Hard disk
+zh 机械硬盘
+ru Жёсткий диск
+es Disco duro
+pt Disco rígido
+de Festplatte
+
+drive
+zh 硬盘
+ru диск
+es unidad
+pt disco
+de Laufwerk
+
+Drive
+zh 硬盘
+ru Диск
+es Unidad
+pt Disco
+de Laufwerk
+
+Optimize with Windows
+zh 用 Windows 优化
+ru Оптимизация Windows
+es Optimizar con Windows
+pt Otimizar com o Windows
+de Mit Windows optimieren
+
+SSDs and drives
+zh SSD 和硬盘
+ru SSD и диски
+es SSD y discos
+pt SSDs e discos
+de SSDs und Laufwerke
+
+No drive was found.
+zh 未找到硬盘。
+ru Диски не найдены.
+es No se encontró ninguna unidad.
+pt Nenhum disco encontrado.
+de Kein Laufwerk gefunden.
+
+Reading the drives…
+zh 正在读取硬盘…
+ru Чтение дисков…
+es Leyendo las unidades…
+pt Lendo os discos…
+de Laufwerke werden gelesen…
+
+free
+zh 可用
+ru свободно
+es libres
+pt livres
+de frei
+
+The drive is asleep. Its health was not read, to let it sleep on.
+zh 硬盘正在休眠。为了不唤醒它，没有读取健康状态。
+ru Диск спит. Чтобы его не будить, состояние не считывалось.
+es La unidad está en reposo. No se leyó su estado para no despertarla.
+pt O disco está em repouso. A saúde não foi lida para não acordá-lo.
+de Das Laufwerk schläft. Damit es weiterschläft, wurde der Zustand nicht gelesen.
+
+This drive gives no health records.
+zh 该硬盘不提供健康记录。
+ru Этот диск не сообщает о своём состоянии.
+es Esta unidad no ofrece registros de estado.
+pt Este disco não fornece registros de saúde.
+de Dieses Laufwerk liefert keine Zustandswerte.
+
+life left
+zh 剩余寿命
+ru ресурса
+es de vida
+pt de vida útil
+de Restlebensdauer
+
+In good health
+zh 状态良好
+ru Исправен
+es En buen estado
+pt Em bom estado
+de In gutem Zustand
+
+Caution
+zh 注意
+ru Внимание
+es Atención
+pt Atenção
+de Vorsicht
+
+At risk
+zh 有风险
+ru Под угрозой
+es En riesgo
+pt Em risco
+de Gefährdet
+
+The drive reports no problem.
+zh 硬盘未报告任何问题。
+ru Диск не сообщает о проблемах.
+es La unidad no informa de ningún problema.
+pt O disco não relata nenhum problema.
+de Das Laufwerk meldet kein Problem.
+
+Written
+zh 已写入
+ru Записано
+es Escrito
+pt Gravado
+de Geschrieben
+
+Power-on
+zh 通电时间
+ru Наработка
+es Encendido
+pt Ligado
+de Betriebszeit
+
+Starts
+zh 启动次数
+ru Включений
+es Arranques
+pt Partidas
+de Starts
+
+{0} hours
+zh {0} 小时
+ru {0} ч
+es {0} horas
+pt {0} horas
+de {0} Std.
+
+min
+zh 分钟
+ru мин
+es min
+pt min
+de min
+
+Firmware
+zh 固件
+ru Прошивка
+es Firmware
+pt Firmware
+de Firmware
+
+SMART records
+zh SMART 记录
+ru Записи SMART
+es Registros SMART
+pt Registros SMART
+de SMART-Werte
+
+Record
+zh 项目
+ru Запись
+es Registro
+pt Registro
+de Eintrag
+
+Value
+zh 当前值
+ru Значение
+es Valor
+pt Valor
+de Wert
+
+Worst
+zh 最差值
+ru Худшее
+es Peor
+pt Pior
+de Tiefstwert
+
+Raw
+zh 原始值
+ru Исходное
+es Bruto
+pt Bruto
+de Rohwert
+
+s
+zh 秒
+ru с
+es s
+pt s
+de s
+
+h
+zh 小时
+ru ч
+es h
+pt h
+de Std.
+
+d
+zh 天
+ru д
+es d
+pt d
+de T.
+
+When was it lost?
+zh 什么时候断线的？
+ru Когда были обрывы?
+es ¿Cuándo se cortó?
+pt Quando caiu?
+de Wann brach es ab?
+
+There is no loss in the log.
+zh 日志中没有断线记录。
+ru В журнале нет обрывов.
+es No hay cortes en el registro.
+pt Não há quedas no log.
+de Im Protokoll steht kein Abbruch.
+
+back after {0}
+zh {0}后恢复
+ru вернулась через {0}
+es volvió tras {0}
+pt voltou após {0}
+de zurück nach {0}
+
+Last 30 days
+zh 最近 30 天
+ru Последние 30 дней
+es Últimos 30 días
+pt Últimos 30 dias
+de Letzte 30 Tage
+
+losses
+zh 次断线
+ru обрывов
+es cortes
+pt quedas
+de Abbrüche
+
+Log starts: {0}
+zh 日志起始：{0}
+ru Журнал с {0}
+es Registro desde {0}
+pt Log desde {0}
+de Protokoll ab {0}
+
+{0} fan headers of this board cannot be reached. A BIOS update may help.
+zh 无法访问这块主板的 {0} 个风扇接口。更新 BIOS 可能有帮助。
+ru Недоступно разъёмов вентиляторов: {0}. Может помочь обновление BIOS.
+es No se puede acceder a {0} conectores de ventilador de esta placa. Actualizar la BIOS puede ayudar.
+pt {0} conectores de ventoinha desta placa não podem ser acessados. Atualizar a BIOS pode ajudar.
+de {0} Lüfteranschlüsse dieses Mainboards sind nicht erreichbar. Ein BIOS-Update kann helfen.
+
+This header could not be read.
+zh 无法读取此接口。
+ru Не удалось прочитать этот разъём.
+es No se pudo leer este conector.
+pt Não foi possível ler este conector.
+de Dieser Anschluss konnte nicht gelesen werden.
+
+Pump
+zh 水泵
+ru Помпа
+es Bomba
+pt Bomba
+de Pumpe
+
+Fan
+zh 风扇
+ru Вентилятор
+es Ventilador
+pt Ventoinha
+de Lüfter
+
+cool, stopped
+zh 温度低，已停转
+ru прохладно, стоит
+es frío, parado
+pt frio, parada
+de kühl, steht
+
+not spinning
+zh 未转动
+ru не вращается
+es no gira
+pt parada
+de dreht sich nicht
+
+RPM
+zh RPM
+ru об/мин
+es RPM
+pt RPM
+de U/min
+
+Stop
+zh 停止
+ru Стоп
+es Parar
+pt Parar
+de Stopp
+
+Find this fan
+zh 查找此风扇
+ru Найти вентилятор
+es Buscar ventilador
+pt Achar ventoinha
+de Lüfter finden
+
+Temperature source
+zh 温度来源
+ru Датчик температуры
+es Sensor de temperatura
+pt Sensor de temperatura
+de Temperaturquelle
+
+Slow down after a drop of
+zh 降温多少后减速
+ru Замедлять при падении на
+es Frenar tras bajar
+pt Reduzir após cair
+de Langsamer nach Abfall um
+
+Stop the fan while it is cool
+zh 温度低时停转风扇
+ru Останавливать, пока прохладно
+es Parar el ventilador en frío
+pt Parar a ventoinha quando frio
+de Lüfter bei Kühle anhalten
+
+This fan does not stop, its lowest speed is {0} RPM.
+zh 此风扇无法停转，最低转速为 {0} RPM。
+ru Не останавливается, минимум {0} об/мин.
+es Este ventilador no se para; su mínimo es {0} RPM.
+pt Esta ventoinha não para; o mínimo é {0} RPM.
+de Hält nicht an, Minimum {0} U/min.
+
+lowest power for a pump
+zh 水泵的最低功率
+ru минимум для помпы
+es mínimo para una bomba
+pt mínimo para uma bomba
+de Minimum für eine Pumpe
+
+lowest power for a board fan
+zh 板载风扇的最低功率
+ru минимум для вентилятора платы
+es mínimo para un ventilador de la placa
+pt mínimo para ventoinha da placa
+de Minimum für einen Mainboardlüfter
+
+lowest power for the CPU
+zh CPU 的最低功率
+ru минимум для ЦП
+es mínimo para la CPU
+pt mínimo para a CPU
+de Minimum für die CPU
+
+no power
+zh 无供电
+ru без питания
+es sin energía
+pt sem energia
+de kein Strom
+
+Silent
+zh 安静
+ru Тихий
+es Silencio
+pt Silêncio
+de Leise
+
+Normal
+zh 标准
+ru Обычный
+es Normal
+pt Normal
+de Normal
+
+Performance
+zh 性能
+ru Мощный
+es Potencia
+pt Potência
+de Leistung
+
+Full speed
+zh 全速
+ru Максимум
+es Máximo
+pt Máximo
+de Volllast
+
+Motherboard
+zh 主板
+ru Материнская плата
+es Placa base
+pt Placa-mãe
+de Mainboard
+
+No fan is spinning.
+zh 没有风扇在转动。
+ru Ни один вентилятор не вращается.
+es No gira ningún ventilador.
+pt Nenhuma ventoinha girando.
+de Kein Lüfter dreht sich.
+
+Empty or stopped:
+zh 未接或已停转：
+ru Пусто или стоят:
+es Vacíos o parados:
+pt Vazios ou parados:
+de Leer oder angehalten:
+
+Fan profile
+zh 风扇配置
+ru Профиль
+es Perfil
+pt Perfil
+de Lüfterprofil
+
+A drive needs attention
+zh 有硬盘需要注意
+ru Диск требует внимания
+es Una unidad requiere atención
+pt Um disco precisa de atenção
+de Ein Laufwerk braucht Aufmerksamkeit
+
+Drives in good health
+zh 硬盘状态良好
+ru Диски исправны
+es Unidades en buen estado
+pt Discos em bom estado
+de Laufwerke in gutem Zustand
+
+Open
+zh 打开
+ru Открыть
+es Abrir
+pt Abrir
+de Öffnen
+
+Colors and effects
+zh 颜色和效果
+ru Цвета и эффекты
+es Colores y efectos
+pt Cores e efeitos
+de Farben und Effekte
+
+No administrator rights needed.
+zh 无需管理员权限。
+ru Права администратора не нужны.
+es Sin permisos de administrador.
+pt Não precisa de administrador.
+de Ohne Administratorrechte.
+
+Voltages
+zh 电压
+ru Напряжения
+es Voltajes
+pt Tensões
+de Spannungen
+
+Measuring…
+zh 正在测量…
+ru Измерение…
+es Midiendo…
+pt Medindo…
+de Messung läuft…
+
+The router can be reached, but the internet does not answer.
+zh 可以访问路由器，但互联网没有响应。
+ru Роутер доступен, но интернет не отвечает.
+es Se llega al router, pero internet no responde.
+pt O roteador responde, mas a internet não.
+de Der Router ist erreichbar, aber das Internet antwortet nicht.
+
+Start
+zh 开始
+ru Начать
+es Iniciar
+pt Iniciar
+de Starten
+
+No router was found on this connection.
+zh 在此连接上未找到路由器。
+ru В этом подключении роутер не найден.
+es No se encontró ningún router en esta conexión.
+pt Nenhum roteador encontrado nesta conexão.
+de In dieser Verbindung wurde kein Router gefunden.
+
+Over the cable
+zh 通过网线
+ru По кабелю
+es Por cable
+pt Pelo cabo
+de Über das Kabel
+
+Over the WiFi
+zh 通过 WiFi
+ru По WiFi
+es Por WiFi
+pt Pelo WiFi
+de Über das WLAN
+
+Router
+zh 路由器
+ru Роутер
+es Router
+pt Roteador
+de Router
+
+Internet
+zh 互联网
+ru Интернет
+es Internet
+pt Internet
+de Internet
+
+lost
+zh 丢失
+ru потери
+es perdidos
+pt perdidos
+de verloren
+
+worst
+zh 最差
+ru худшее
+es peor
+pt pior
+de schlechteste
+
+Gaming mode
+zh 游戏模式
+ru Игровой режим
+es Modo de juego
+pt Modo de jogo
+de Spielmodus
+
+Off
+zh 关闭
+ru Выкл.
+es Apagado
+pt Desligado
+de Aus
+
+Static
+zh 常亮
+ru Статика
+es Fijo
+pt Fixo
+de Statisch
+
+Breathing
+zh 呼吸
+ru Дыхание
+es Respiración
+pt Respiração
+de Atmen
+
+Color cycle
+zh 颜色循环
+ru Смена цветов
+es Ciclo de color
+pt Ciclo de cores
+de Farbwechsel
+
+Wave
+zh 波浪
+ru Волна
+es Onda
+pt Onda
+de Welle
+
+The fan chip drives the lights of this board; this program cannot reach them yet.
+zh 这块主板的灯光由风扇芯片控制，本程序暂时无法控制。
+ru Подсветкой этой платы управляет чип вентиляторов; программа пока не умеет с ней работать.
+es El chip de los ventiladores controla las luces de esta placa; este programa aún no puede manejarlas.
+pt O chip das ventoinhas controla as luzes desta placa; este programa ainda não consegue acessá-las.
+de Die Beleuchtung dieses Mainboards hängt am Lüfterchip; dieses Programm kann sie noch nicht ansteuern.
+
+The fan chip drives the lights on the board itself; only the headers below can be set here.
+zh 主板自身的灯光由风扇芯片控制；这里只能设置下面的接口。
+ru Подсветкой самой платы управляет чип вентиляторов; здесь можно настроить только разъёмы ниже.
+es El chip de los ventiladores controla las luces de la propia placa; aquí solo se pueden ajustar los conectores de abajo.
+pt O chip das ventoinhas controla as luzes da própria placa; aqui só é possível ajustar os conectores abaixo.
+de Das Licht auf dem Mainboard selbst hängt am Lüfterchip; hier lassen sich nur die Anschlüsse unten einstellen.
+
+No supported light controller was found in this computer.
+zh 这台电脑中未找到受支持的灯光控制器。
+ru Поддерживаемый контроллер подсветки не найден.
+es No se encontró ningún controlador de luces compatible en este equipo.
+pt Nenhum controlador de luzes compatível foi encontrado neste computador.
+de In diesem Computer wurde kein unterstützter Beleuchtungscontroller gefunden.
+
+All together
+zh 全部同步
+ru Все вместе
+es Todas juntas
+pt Todas juntas
+de Alle zusammen
+
+Group
+zh 分组
+ru Группа
+es Grupo
+pt Grupo
+de Gruppe
+
+Separate
+zh 分别设置
+ru Отдельно
+es Separadas
+pt Separadas
+de Einzeln
+
+Zones
+zh 区域
+ru Зоны
+es Zonas
+pt Zonas
+de Zonen
+
+Not set
+zh 未设置
+ru Не задано
+es Sin ajustar
+pt Não definido
+de Nicht gesetzt
+
+Speed
+zh 速度
+ru Скорость
+es Velocidad
+pt Velocidade
+de Tempo
+
+single channel
+zh 单通道
+ru один канал
+es un canal
+pt canal único
+de ein Kanal
+
+dual channel
+zh 双通道
+ru два канала
+es doble canal
+pt canal duplo
+de zwei Kanäle
+
+{0} channels
+zh {0} 通道
+ru каналов: {0}
+es {0} canales
+pt {0} canais
+de {0} Kanäle
+
+Empty
+zh 空
+ru Пусто
+es Vacía
+pt Vazio
+de Leer
+
+In use
+zh 已使用
+ru Занято
+es En uso
+pt Em uso
+de Belegt
+
+available
+zh 可用
+ru доступно
+es disponibles
+pt disponíveis
+de verfügbar
+
+What uses the most
+zh 占用最多的程序
+ru Кто занимает больше всего
+es Lo que más usa
+pt O que mais usa
+de Größte Verbraucher
+
+Windows memory compression
+zh Windows 内存压缩
+ru Сжатие памяти Windows
+es Compresión de memoria de Windows
+pt Compactação de memória do Windows
+de Windows-Speicherkomprimierung
+
+Reading the fan chip…
+zh 正在读取风扇芯片…
+ru Чтение чипа вентиляторов…
+es Leyendo el chip de los ventiladores…
+pt Lendo o chip das ventoinhas…
+de Lüfterchip wird gelesen…
+
+Restart as administrator
+zh 以管理员身份重启
+ru Перезапустить с правами
+es Reiniciar como administrador
+pt Reabrir como administrador
+de Als Administrator neu starten
+
+Fans need administrator rights
+zh 风扇控制需要管理员权限
+ru Для вентиляторов нужны права администратора
+es Los ventiladores necesitan permisos de administrador
+pt As ventoinhas precisam de permissão de administrador
+de Lüfter brauchen Administratorrechte
+
+Could not reach the fan chip
+zh 无法访问风扇芯片
+ru Нет доступа к чипу вентиляторов
+es No se pudo acceder al chip de los ventiladores
+pt Não foi possível acessar o chip das ventoinhas
+de Der Lüfterchip ist nicht erreichbar
+
+now
+zh 现在
+ru сейчас
+es ahora
+pt agora
+de jetzt
+
+{0} s ago
+zh {0} 秒前
+ru {0} с назад
+es hace {0} s
+pt há {0} s
+de vor {0} s
+
+{0} min ago
+zh {0} 分钟前
+ru {0} мин назад
+es hace {0} min
+pt há {0} min
+de vor {0} min
+
+{0} min {1} s ago
+zh {0} 分 {1} 秒前
+ru {0} мин {1} с назад
+es hace {0} min {1} s
+pt há {0} min {1} s
+de vor {0} min {1} s
+
+60 s ago
+zh 60 秒前
+ru 60 с назад
+es hace 60 s
+pt há 60 s
+de vor 60 s
+
+Processor
+zh 处理器
+ru Процессор
+es Procesador
+pt Processador
+de Prozessor
+
+Graphics card
+zh 显卡
+ru Видеокарта
+es Gráfica
+pt Placa de vídeo
+de Grafikkarte
+
+Usage
+zh 使用率
+ru Загрузка
+es Uso
+pt Uso
+de Auslastung
+
+Power
+zh 功耗
+ru Мощность
+es Consumo
+pt Consumo
+de Leistung
+
+1 minute
+zh 1 分钟
+ru 1 минута
+es 1 minuto
+pt 1 minuto
+de 1 Minute
+
+10 minutes
+zh 10 分钟
+ru 10 минут
+es 10 minutos
+pt 10 minutos
+de 10 Minuten
+
+1 hour
+zh 1 小时
+ru 1 час
+es 1 hora
+pt 1 hora
+de 1 Stunde
+
+History
+zh 历史记录
+ru История
+es Historial
+pt Histórico
+de Verlauf
+
+All
+zh 全部
+ru Все
+es Todo
+pt Tudo
+de Alle
+
+Starting to measure…
+zh 即将开始测量…
+ru Начинаем измерение…
+es Empezando a medir…
+pt Começando a medir…
+de Messung beginnt…
+
+{0} is active now.
+zh {0} 已启用。
+ru Выбран профиль {0}.
+es {0} está activo.
+pt {0} está ativo.
+de {0} ist jetzt aktiv.
+
+{0} has been created.
+zh {0} 已创建。
+ru Профиль {0} создан.
+es Se creó {0}.
+pt {0} foi criado.
+de {0} wurde angelegt.
+
+New
+zh 新建
+ru Новый
+es Nuevo
+pt Novo
+de Neu
+
+Create
+zh 创建
+ru Создать
+es Crear
+pt Criar
+de Anlegen
+
+OK
+zh 确定
+ru ОК
+es Aceptar
+pt OK
+de OK
+
+Cancel
+zh 取消
+ru Отмена
+es Cancelar
+pt Cancelar
+de Abbrechen
+
+Name of the profile
+zh 配置名称
+ru Название профиля
+es Nombre del perfil
+pt Nome do perfil
+de Name des Profils
+
+Delete {0}? The fans go back to the first profile.
+zh 删除 {0}？风扇将恢复到第一个配置。
+ru Удалить {0}? Вентиляторы вернутся к первому профилю.
+es ¿Eliminar {0}? Los ventiladores vuelven al primer perfil.
+pt Excluir {0}? As ventoinhas voltam ao primeiro perfil.
+de {0} löschen? Die Lüfter kehren zum ersten Profil zurück.
+
+Delete
+zh 删除
+ru Удалить
+es Eliminar
+pt Excluir
+de Löschen
+
+General
+zh 常规
+ru Общие
+es General
+pt Geral
+de Allgemein
+
+Start and background
+zh 启动与后台
+ru Запуск и фон
+es Inicio y segundo plano
+pt Início e segundo plano
+de Start und Hintergrund
+
+Automatic checks
+zh 自动检查
+ru Автоматические проверки
+es Comprobaciones automáticas
+pt Verificações automáticas
+de Automatische Prüfungen
+
+Language
+zh 语言
+ru Язык
+es Idioma
+pt Idioma
+de Sprache
+
+Automatic
+zh 自动
+ru Авто
+es Automático
+pt Automático
+de Automatisch
+
+Theme
+zh 主题
+ru Тема
+es Tema
+pt Tema
+de Design
+
+Dark
+zh 深色
+ru Тёмная
+es Oscuro
+pt Escuro
+de Dunkel
+
+Light
+zh 浅色
+ru Светлая
+es Claro
+pt Claro
+de Hell
+
+Refresh rate
+zh 刷新频率
+ru Частота обновления
+es Frecuencia de actualización
+pt Taxa de atualização
+de Aktualisierungsrate
+
+Install…
+zh 安装…
+ru Установить…
+es Instalar…
+pt Instalar…
+de Installieren…
+
+This copy is not installed
+zh 此副本未安装
+ru Эта копия не установлена
+es Esta copia no está instalada
+pt Esta cópia não está instalada
+de Diese Kopie ist nicht installiert
+
+Update
+zh 更新
+ru Обновить
+es Actualizar
+pt Atualizar
+de Aktualisieren
+
+The startup copy is out of date
+zh 启动副本已过期
+ru Копия для автозапуска устарела
+es La copia de inicio está desactualizada
+pt A cópia de início está desatualizada
+de Die Startkopie ist veraltet
+
+Restart as administrator to change this.
+zh 以管理员身份重启后才能更改。
+ru Чтобы изменить, перезапустите от администратора.
+es Reinicia como administrador para cambiarlo.
+pt Reabra como administrador para mudar isto.
+de Zum Ändern als Administrator neu starten.
+
+This installs the program to Program Files first.
+zh 会先将程序安装到 Program Files。
+ru Сначала программа установится в Program Files.
+es Antes instala el programa en Program Files.
+pt Antes instala o programa em Program Files.
+de Installiert das Programm zuerst in Program Files.
+
+Start with Windows
+zh 随 Windows 启动
+ru Запуск вместе с Windows
+es Iniciar con Windows
+pt Iniciar com o Windows
+de Mit Windows starten
+
+Apply and close
+zh 应用后关闭
+ru И закрыть
+es Aplicar y cerrar
+pt Aplicar e fechar
+de Nur anwenden
+
+In background
+zh 后台运行
+ru В фоне
+es En segundo plano
+pt Em 2º plano
+de Hintergrund
+
+Ask for administrator rights at start
+zh 启动时请求管理员权限
+ru Запрашивать права администратора при запуске
+es Pedir permisos de administrador al abrir
+pt Pedir permissão de administrador ao abrir
+de Beim Start nach Administratorrechten fragen
+
+Keep running when closed
+zh 关闭后继续运行
+ru Работать после закрытия
+es Seguir activo al cerrar
+pt Continuar ao fechar
+de Nach dem Schließen weiterlaufen
+
+The temperature needs administrator rights.
+zh 读取温度需要管理员权限。
+ru Для температуры нужны права администратора.
+es La temperatura requiere permisos.
+pt A temperatura precisa de permissão.
+de Dafür sind Administratorrechte nötig
+
+Icon next to the clock
+zh 时钟旁的图标
+ru Значок у часов
+es Icono junto al reloj
+pt Ícone ao lado do relógio
+de Symbol neben der Uhr
+
+Hidden
+zh 隐藏
+ru Скрыт
+es Oculto
+pt Oculto
+de Versteckt
+
+Record the history in the background
+zh 在后台记录历史
+ru Записывать историю в фоне
+es Registrar el historial en segundo plano
+pt Gravar o histórico em segundo plano
+de Verlauf im Hintergrund aufzeichnen
+
+New versions
+zh 新版本
+ru Новые версии
+es Versiones nuevas
+pt Novas versões
+de Neue Versionen
+
+Health of the drives
+zh 硬盘健康
+ru Состояние дисков
+es Estado de las unidades
+pt Saúde dos discos
+de Zustand der Laufwerke
+
+GitHub page
+zh GitHub 页面
+ru Страница на GitHub
+es Página de GitHub
+pt Página no GitHub
+de GitHub-Seite
+
+Open settings folder
+zh 打开设置文件夹
+ru Папка настроек
+es Carpeta de ajustes
+pt Pasta de ajustes
+de Einstellungsordner
+
+Clock
+zh 频率
+ru Частота
+es Frecuencia
+pt Frequência
+de Takt
+
+Busiest core
+zh 最忙的核心
+ru Пик ядра
+es Núcleo más activo
+pt Núcleo mais ativo
+de Aktivster Kern
+
+No graphics card found.
+zh 未找到显卡。
+ru Видеокарта не найдена.
+es No se encontró ninguna gráfica.
+pt Nenhuma placa de vídeo encontrada.
+de Keine Grafikkarte gefunden.
+
+Free
+zh 可用
+ru Свободно
+es Libre
+pt Livre
+de Frei
+
+Most:
+zh 最多：
+ru Больше всех:
+es Más:
+pt Mais:
+de Meist:
+
+Read
+zh 读取
+ru Чтение
+es Lectura
+pt Leitura
+de Lesen
+
+Write
+zh 写入
+ru Запись
+es Escritura
+pt Gravação
+de Schreiben
+
+Free space
+zh 可用空间
+ru Свободно
+es Espacio libre
+pt Espaço livre
+de Freier Platz
+
+Processor, RAM and fans need permission:
+zh 处理器、内存和风扇需要权限：
+ru Нужны права администратора:
+es Falta permiso de administrador:
+pt Falta permissão de administrador:
+de Administratorrechte fehlen:
+
+Uptime
+zh 运行时间
+ru Время работы
+es Encendido
+pt Ligado há
+de Laufzeit
+
+Checking…
+zh 正在检查…
+ru Проверка…
+es Comprobando…
+pt Verificando…
+de Prüfung läuft…
+
+Not checked yet.
+zh 尚未检查。
+ru Ещё не проверялось.
+es Aún sin comprobar.
+pt Ainda não verificado.
+de Noch nicht geprüft.
+
+New:
+zh 新版本：
+ru Новое:
+es Nuevo:
+pt Novo:
+de Neu:
+
+{0} new versions, BIOS included.
+zh {0} 个新版本，包括 BIOS。
+ru Новых версий: {0}, включая BIOS.
+es {0} versiones nuevas, incluida la BIOS.
+pt {0} novas versões, incluindo a BIOS.
+de {0} neue Versionen, auch das BIOS.
+
+{0} new versions available.
+zh 有 {0} 个新版本。
+ru Новых версий: {0}.
+es {0} versiones nuevas.
+pt {0} novas versões.
+de {0} neue Versionen verfügbar.
+
+Everything is up to date.
+zh 全部为最新版本。
+ru Всё обновлено.
+es Todo está al día.
+pt Tudo atualizado.
+de Alles ist aktuell.
+
+Updates are for GIGABYTE boards only.
+zh 更新仅适用于 GIGABYTE 主板。
+ru Обновления только для плат GIGABYTE.
+es Solo para placas GIGABYTE.
+pt Só para placas GIGABYTE.
+de Nur für GIGABYTE-Mainboards.
+
+The last check could not be completed.
+zh 上次检查未能完成。
+ru Последняя проверка не завершена.
+es La última comprobación no se completó.
+pt A última verificação não foi concluída.
+de Letzte Prüfung nicht abgeschlossen.
+
+BIOS not confirmed, see the official page.
+zh BIOS 未确认，请查看官方页面。
+ru BIOS не подтверждён, см. официальную страницу.
+es BIOS sin confirmar, consulta la página oficial.
+pt BIOS não confirmada, veja a página oficial.
+de BIOS nicht bestätigt, siehe offizielle Seite.
+
+Could not reach the server. Check your internet connection.
+zh 无法连接服务器，请检查网络连接。
+ru Сервер недоступен. Проверьте подключение к интернету.
+es No se pudo conectar con el servidor. Revisa tu conexión a internet.
+pt Não foi possível acessar o servidor. Verifique sua conexão com a internet.
+de Der Server ist nicht erreichbar. Prüfe deine Internetverbindung.
+
+code
+zh 代码
+ru код
+es código
+pt código
+de Code
+
+The server gave an unexpected answer:
+zh 服务器返回了意外的响应：
+ru Сервер дал неожиданный ответ:
+es El servidor dio una respuesta inesperada:
+pt O servidor deu uma resposta inesperada:
+de Der Server gab eine unerwartete Antwort:
+
+The list on the server could not be read; it may be down for maintenance or have a new format.
+zh 无法读取服务器上的列表；可能正在维护，或者格式已更改。
+ru Не удалось прочитать список на сервере: возможно, идут работы или изменился формат.
+es No se pudo leer la lista del servidor; puede estar en mantenimiento o tener otro formato.
+pt Não foi possível ler a lista no servidor; ele pode estar em manutenção ou ter um novo formato.
+de Die Liste auf dem Server ließ sich nicht lesen; vielleicht läuft eine Wartung oder das Format ist neu.
+
+{0} is published on GIGABYTE's server but not in GCC's list yet.
+zh {0} 已在 GIGABYTE 服务器上发布，但尚未加入 GCC 的列表。
+ru {0} уже опубликована на сервере GIGABYTE, но ещё не внесена в список GCC.
+es {0} está publicada en el servidor de GIGABYTE, pero aún no en la lista de GCC.
+pt {0} foi publicada no servidor da GIGABYTE, mas ainda não está na lista do GCC.
+de {0} liegt auf dem Server von GIGABYTE, steht aber noch nicht in der Liste von GCC.
+
+Get the file from the official page.
+zh 请从官方页面下载文件。
+ru Скачайте файл с официальной страницы.
+es Descarga el archivo de la página oficial.
+pt Baixe o arquivo na página oficial.
+de Lade die Datei von der offiziellen Seite.
+
+Update available
+zh 有更新
+ru Есть обновление
+es Hay una versión nueva
+pt Atualização disponível
+de Update verfügbar
+
+Up to date
+zh 已是最新
+ru Актуально
+es Al día
+pt Atualizado
+de Aktuell
+
+Up to date by the list
+zh 按列表为最新
+ru Актуально по списку
+es Al día según la lista
+pt Atualizado pela lista
+de Laut Liste aktuell
+
+GIGABYTE's update list does not cover this board. See the official page for new versions.
+zh GIGABYTE 的更新列表不包含这块主板。请在官方页面查看新版本。
+ru Этой платы нет в списке обновлений GIGABYTE. Новые версии смотрите на официальной странице.
+es La lista de GIGABYTE no incluye esta placa. Consulta las versiones nuevas en la página oficial.
+pt A lista da GIGABYTE não inclui esta placa. Veja novas versões na página oficial.
+de Die Update-Liste von GIGABYTE enthält dieses Mainboard nicht. Neue Versionen stehen auf der offiziellen Seite.
+
+This model has several revisions and yours could not be told apart. Pick the revision printed on the board on the official page.
+zh 该型号有多个版本，无法判断您的是哪一个。请在官方页面选择主板上印刷的版本号。
+ru У этой модели несколько ревизий, и вашу определить не удалось. Выберите на официальной странице ревизию, указанную на плате.
+es Este modelo tiene varias revisiones y no se pudo distinguir la tuya. Elige en la página oficial la revisión impresa en la placa.
+pt Este modelo tem várias revisões e a sua não pôde ser identificada. Escolha na página oficial a revisão impressa na placa.
+de Von diesem Modell gibt es mehrere Revisionen, und deine ließ sich nicht erkennen. Wähle auf der offiziellen Seite die Revision, die auf dem Mainboard steht.
+
+The installed and the published version cannot be put in order for certain. See the official page for which one is newer.
+zh 无法确定已安装版本和已发布版本的先后。请在官方页面查看哪个更新。
+ru Нельзя точно сказать, какая версия новее: установленная или опубликованная. Смотрите официальную страницу.
+es No se puede saber con certeza cuál es más nueva, la instalada o la publicada. Consúltalo en la página oficial.
+pt Não dá para saber com certeza qual é mais nova, a instalada ou a publicada. Veja na página oficial.
+de Ob die installierte oder die veröffentlichte Version neuer ist, lässt sich nicht sicher sagen. Sieh auf der offiziellen Seite nach.
+
+Could not confirm whether there is a new version.
+zh 无法确认是否有新版本。
+ru Не удалось проверить, есть ли новая версия.
+es No se pudo confirmar si hay una versión nueva.
+pt Não foi possível confirmar se há uma nova versão.
+de Ob es eine neue Version gibt, ließ sich nicht klären.
+
+Not confirmed
+zh 未确认
+ru Не подтверждено
+es Sin confirmar
+pt Não confirmado
+de Nicht bestätigt
+
+Check now
+zh 立即检查
+ru Проверить
+es Comprobar
+pt Verificar
+de Jetzt prüfen
+
+Reading GIGABYTE's list…
+zh 正在读取 GIGABYTE 的列表…
+ru Чтение списка GIGABYTE…
+es Leyendo la lista de GIGABYTE…
+pt Lendo a lista da GIGABYTE…
+de Liste von GIGABYTE wird gelesen…
+
+Check to see new versions.
+zh 点击检查以查看新版本。
+ru Нажмите проверку, чтобы увидеть новые версии.
+es Comprueba para ver las versiones nuevas.
+pt Verifique para ver novas versões.
+de Prüfe, um neue Versionen zu sehen.
+
+Installed
+zh 已安装
+ru Установлена
+es Instalada
+pt Instalada
+de Installiert
+
+GitHub could not be reached
+zh 无法访问 GitHub
+ru GitHub недоступен
+es No se pudo acceder a GitHub
+pt Não foi possível acessar o GitHub
+de GitHub ist nicht erreichbar
+
+Download…
+zh 下载…
+ru Скачать…
+es Descargar…
+pt Baixar…
+de Laden…
+
+This is not a GIGABYTE motherboard; the BIOS and driver lists only cover GIGABYTE boards.
+zh 这不是 GIGABYTE 主板；BIOS 和驱动列表仅包含 GIGABYTE 主板。
+ru Это не плата GIGABYTE; списки BIOS и драйверов есть только для плат GIGABYTE.
+es Esta placa no es GIGABYTE; las listas de BIOS y controladores solo cubren placas GIGABYTE.
+pt Esta placa-mãe não é GIGABYTE; as listas de BIOS e drivers só cobrem placas GIGABYTE.
+de Das ist kein GIGABYTE-Mainboard; die Listen für BIOS und Treiber gibt es nur für GIGABYTE.
+
+Official page
+zh 官方页面
+ru Сайт GIGABYTE
+es Página oficial
+pt Página oficial
+de Offizielle Seite
+
+Published
+zh 已发布
+ru Опубликована
+es Publicada
+pt Publicada
+de Veröffentlicht
+
+Drivers
+zh 驱动
+ru Драйверы
+es Controladores
+pt Drivers
+de Treiber
+
+The list has no drivers for this computer.
+zh 列表中没有适用于这台电脑的驱动。
+ru В списке нет драйверов для этого компьютера.
+es La lista no tiene controladores para este equipo.
+pt A lista não tem drivers para este computador.
+de Die Liste enthält keine Treiber für diesen Computer.
+
+GIGABYTE package not installed
+zh 未安装 GIGABYTE 软件包
+ru пакет GIGABYTE не установлен
+es paquete de GIGABYTE no instalado
+pt pacote da GIGABYTE não instalado
+de GIGABYTE-Paket nicht installiert
+
+driver in use
+zh 正在使用的驱动
+ru текущий драйвер
+es controlador en uso
+pt driver em uso
+de genutzter Treiber
+
+Not on the server
+zh 服务器上没有
+ru Нет на сервере
+es No está en el servidor
+pt Não está no servidor
+de Nicht auf dem Server
+
+Excellent
+zh 极好
+ru Отлично
+es Excelente
+pt Excelente
+de Ausgezeichnet
+
+Good
+zh 良好
+ru Хорошо
+es Buena
+pt Bom
+de Gut
+
+Fair
+zh 一般
+ru Средне
+es Aceptable
+pt Razoável
+de Mittel
+
+Weak
+zh 较弱
+ru Слабо
+es Débil
+pt Fraco
+de Schwach
+
+Bad
+zh 很差
+ru Плохо
+es Mala
+pt Ruim
+de Schlecht
+
+Front
+zh 前
+ru Вперёд
+es Frente
+pt Frente
+de Vorn
+
+Right
+zh 右
+ru Вправо
+es Derecha
+pt Direita
+de Rechts
+
+Back
+zh 后
+ru Назад
+es Detrás
+pt Atrás
+de Hinten
+
+Left
+zh 左
+ru Влево
+es Izquierda
+pt Esquerda
+de Links
+
+WiFi compass
+zh WiFi 指南针
+ru Компас WiFi
+es Brújula WiFi
+pt Bússola WiFi
+de WLAN-Kompass
+
+WiFi channels
+zh WiFi 信道
+ru Каналы WiFi
+es Canales WiFi
+pt Canais WiFi
+de WLAN-Kanäle
+
+Latency
+zh 延迟
+ru Задержка
+es Latencia
+pt Latência
+de Latenz
+
+WiFi losses
+zh WiFi 断线
+ru Обрывы WiFi
+es Cortes de WiFi
+pt Quedas de WiFi
+de WLAN-Abbrüche
+
+Ethernet
+zh 以太网
+ru Ethernet
+es Ethernet
+pt Ethernet
+de Ethernet
+
+Compass
+zh 指南针
+ru Компас
+es Brújula
+pt Bússola
+de Kompass
+
+Losses
+zh 断线
+ru Обрывы
+es Cortes
+pt Quedas
+de Abbrüche
+
+Cable
+zh 网线
+ru Кабель
+es Cable
+pt Cabo
+de Kabel
+
+No WiFi adapter was found, or it is turned off.
+zh 未找到 WiFi 网卡，或者它已关闭。
+ru Адаптер WiFi не найден или выключен.
+es No se encontró un adaptador WiFi o está apagado.
+pt Nenhum adaptador WiFi encontrado, ou ele está desligado.
+de Kein WLAN-Adapter gefunden, oder er ist ausgeschaltet.
+
+Looking for the WiFi adapter…
+zh 正在查找 WiFi 网卡…
+ru Поиск адаптера WiFi…
+es Buscando el adaptador WiFi…
+pt Procurando o adaptador WiFi…
+de WLAN-Adapter wird gesucht…
+
+Not connected
+zh 未连接
+ru Нет подключения
+es Sin conexión
+pt Sem conexão
+de Nicht verbunden
+
+to the front (towards you)
+zh 朝前（朝向您）
+ru вперёд (к себе)
+es hacia delante (hacia ti)
+pt para a frente (para você)
+de nach vorn (zu dir)
+
+to the right
+zh 朝右
+ru вправо
+es hacia la derecha
+pt para a direita
+de nach rechts
+
+to the back
+zh 朝后
+ru назад
+es hacia atrás
+pt para trás
+de nach hinten
+
+to the left
+zh 朝左
+ru влево
+es hacia la izquierda
+pt para a esquerda
+de nach links
+
+Turn the front of the antenna {0} and press the button.
+zh 将天线正面{0}，然后按下按钮。
+ru Поверните антенну лицевой стороной {0} и нажмите кнопку.
+es Gira la cara de la antena {0} y pulsa el botón.
+pt Vire a frente da antena {0} e aperte o botão.
+de Drehe die Vorderseite der Antenne {0} und drücke den Knopf.
+
+Measuring: {0}. Do not touch the antenna.
+zh 正在测量：{0}。请勿触碰天线。
+ru Измерение: {0}. Не трогайте антенну.
+es Midiendo: {0}. No toques la antena.
+pt Medindo: {0}. Não toque na antena.
+de Messung: {0}. Berühre die Antenne nicht.
+
+Measure again
+zh 重新测量
+ru Измерить снова
+es Medir otra vez
+pt Medir de novo
+de Erneut messen
+
+Turned, measure
+zh 已转好，开始测量
+ru Повернул, измерить
+es Girada, medir
+pt Virei, medir
+de Gedreht, messen
+
+channel
+zh 信道
+ru канал
+es canal
+pt canal
+de Kanal
+
+WiFi connected
+zh WiFi 已连接
+ru WiFi подключён
+es WiFi conectado
+pt WiFi conectado
+de WLAN verbunden
+
+Windows needs the location permission to show the network name. The compass works without it.
+zh Windows 需要位置权限才能显示网络名称。没有它指南针也能使用。
+ru Чтобы показать имя сети, Windows нужно разрешение на местоположение. Компас работает и без него.
+es Windows necesita el permiso de ubicación para mostrar el nombre de la red. La brújula funciona sin él.
+pt O Windows precisa da permissão de localização para mostrar o nome da rede. A bússola funciona sem ela.
+de Windows braucht die Standortfreigabe, um den Netzwerknamen zu zeigen. Der Kompass geht auch ohne.
+
+WiFi is not connected
+zh WiFi 未连接
+ru WiFi не подключён
+es WiFi sin conexión
+pt WiFi não conectado
+de WLAN nicht verbunden
+
+Connect to a network to measure.
+zh 连接到网络后即可测量。
+ru Подключитесь к сети, чтобы измерить.
+es Conéctate a una red para medir.
+pt Conecte-se a uma rede para medir.
+de Verbinde dich zum Messen mit einem Netzwerk.
+
+Last 30 seconds
+zh 最近 30 秒
+ru Последние 30 секунд
+es Últimos 30 segundos
+pt Últimos 30 segundos
+de Letzte 30 Sekunden
+
+best
+zh 最佳
+ru лучшее
+es mejor
+pt melhor
+de bestes
+
+Remove GCC LITE
+zh 卸载 GCC LITE
+ru Удалить GCC LITE
+es Desinstalar GCC LITE
+pt Remover o GCC LITE
+de GCC LITE entfernen
+
+Deletes the program, its shortcuts and its startup task.
+zh 删除程序、快捷方式和启动任务。
+ru Удаляет программу, ярлыки и задачу автозапуска.
+es Elimina el programa, sus accesos directos y su tarea de inicio.
+pt Exclui o programa, os atalhos e a tarefa de início.
+de Löscht Programm, Verknüpfungen und Startaufgabe.
+
+Fans, lighting, drives and updates for GIGABYTE motherboards
+zh 适用于 GIGABYTE 主板的风扇、灯光、硬盘和更新工具
+ru Вентиляторы, подсветка, диски и обновления для плат GIGABYTE
+es Ventiladores, luces, discos y novedades para placas GIGABYTE
+pt Ventoinhas, luzes, discos e atualizações para placas GIGABYTE
+de Lüfter, Licht, Laufwerke und Updates für GIGABYTE
+
+GCC LITE was removed
+zh GCC LITE 已卸载
+ru GCC LITE удалена
+es GCC LITE se ha desinstalado
+pt O GCC LITE foi removido
+de GCC LITE wurde entfernt
+
+Delete my settings too
+zh 同时删除我的设置
+ru Удалить и мои настройки
+es Borrar también mis ajustes
+pt Excluir também meus ajustes
+de Auch meine Einstellungen löschen
+
+Your fan curves, lights and preferences.
+zh 您的风扇曲线、灯光和偏好。
+ru Кривые вентиляторов, подсветка и параметры.
+es Tus curvas, luces y preferencias.
+pt Suas curvas, luzes e preferências.
+de Lüfterkurven, Licht und Vorlieben.
+
+Waits in the tray and applies your fan and light settings.
+zh 驻留托盘，并应用风扇和灯光设置。
+ru Ждёт в трее и применяет ваши настройки.
+es Espera en la bandeja y aplica tus ajustes.
+pt Fica na bandeja e aplica seus ajustes.
+de Wartet im Infobereich, wendet alles an.
+
+Put a shortcut on the desktop
+zh 在桌面创建快捷方式
+ru Ярлык на рабочем столе
+es Acceso directo en el escritorio
+pt Atalho na área de trabalho
+de Verknüpfung auf dem Desktop
+
+The Start menu gets one in any case.
+zh 开始菜单中始终会添加。
+ru В меню «Пуск» он появится всегда.
+es En el menú Inicio se añade siempre.
+pt No menu Iniciar ele é sempre criado.
+de Im Startmenü gibt es immer eine.
+
+Use the recommended fan setting
+zh 使用推荐的风扇设置
+ru Рекомендуемые настройки вентиляторов
+es Usar el ajuste recomendado
+pt Usar o ajuste recomendado
+de Empfohlene Lüftereinstellung
+
+Quiet when idle, faster when warm. You can change it later.
+zh 空闲时安静，升温时加速。以后可以更改。
+ru Тихо в простое, быстрее при нагреве.
+es Silencio en reposo, más rápido en caliente.
+pt Silêncio em repouso, mais rápido no calor.
+de Leise im Leerlauf, schneller bei Wärme.
+
+Installed version:
+zh 已安装版本：
+ru Установленная версия:
+es Versión instalada:
+pt Versão instalada:
+de Installierte Version:
+
+The fans could not be set back. You can set them in the BIOS, on the Smart Fan page.
+zh 无法还原风扇设置。您可以在 BIOS 的 Smart Fan 页面中设置。
+ru Не удалось вернуть настройки вентиляторов. Их можно задать в BIOS на странице Smart Fan.
+es No se pudieron restaurar los ventiladores. Puedes ajustarlos en la BIOS, en la página Smart Fan.
+pt As ventoinhas não puderam ser restauradas. Ajuste-as na BIOS, na página Smart Fan.
+de Die Lüfter konnten nicht zurückgesetzt werden. Du kannst sie im BIOS unter Smart Fan einstellen.
+
+The fans get the settings back they had before.
+zh 风扇会恢复到之前的设置。
+ru Вентиляторам вернутся прежние настройки.
+es Los ventiladores recuperan sus ajustes anteriores.
+pt As ventoinhas voltam aos ajustes anteriores.
+de Die Lüfter bekommen ihre früheren Einstellungen zurück.
+
+GCC's fan service is switched on again.
+zh GCC 的风扇服务会重新开启。
+ru Служба вентиляторов GCC снова включится.
+es El servicio de ventiladores de GCC se vuelve a activar.
+pt O serviço de ventoinhas do GCC é reativado.
+de Der Lüfterdienst von GCC wird wieder eingeschaltet.
+
+Close
+zh 关闭
+ru Закрыть
+es Cerrar
+pt Fechar
+de Schließen
+
+Installing…
+zh 正在安装…
+ru Установка…
+es Instalando…
+pt Instalando…
+de Wird installiert…
+
+Removing…
+zh 正在卸载…
+ru Удаление…
+es Desinstalando…
+pt Removendo…
+de Wird entfernt…
+
+Remove
+zh 卸载
+ru Удалить
+es Desinstalar
+pt Remover
+de Entfernen
+
+Install
+zh 安装
+ru Установить
+es Instalar
+pt Instalar
+de Installieren
+
+Reinstall
+zh 重新安装
+ru Переустановить
+es Reinstalar
+pt Reinstalar
+de Neu installieren
+
+Administrator rights were not granted; nothing was changed.
+zh 未授予管理员权限；没有做任何更改。
+ru Права администратора не предоставлены; ничего не изменено.
+es No se concedieron permisos de administrador; no se cambió nada.
+pt A permissão de administrador não foi concedida; nada mudou.
+de Administratorrechte wurden nicht erteilt; nichts wurde geändert.
+
+Removing failed.
+zh 卸载失败。
+ru Не удалось удалить.
+es No se pudo desinstalar.
+pt Falha ao remover.
+de Entfernen fehlgeschlagen.
+
+Installing failed.
+zh 安装失败。
+ru Не удалось установить.
+es No se pudo instalar.
+pt Falha ao instalar.
+de Installation fehlgeschlagen.
+
+GCC LITE setup
+zh GCC LITE 安装程序
+ru Установка GCC LITE
+es Instalación de GCC LITE
+pt Instalação do GCC LITE
+de GCC LITE Setup
+
+Administrator rights were not granted; the program keeps running as it is.
+zh 未授予管理员权限；程序保持现状继续运行。
+ru Права администратора не предоставлены; программа работает как прежде.
+es No se concedieron permisos de administrador; el programa sigue como estaba.
+pt A permissão de administrador não foi concedida; o programa continua como está.
+de Administratorrechte wurden nicht erteilt; das Programm läuft weiter wie bisher.
+
+Could not open the browser.
+zh 无法打开浏览器。
+ru Не удалось открыть браузер.
+es No se pudo abrir el navegador.
+pt Não foi possível abrir o navegador.
+de Der Browser ließ sich nicht öffnen.
+
+GCC LITE is running in the tray
+zh GCC LITE 正在托盘中运行
+ru GCC LITE работает в трее
+es GCC LITE sigue en la bandeja
+pt O GCC LITE está na bandeja
+de GCC LITE läuft im Infobereich
+
+Right-click the icon and choose Exit to close it.
+zh 右键单击图标并选择“退出”可关闭程序。
+ru Чтобы закрыть, щёлкните значок правой кнопкой и выберите «Выход».
+es Para cerrarlo, haz clic derecho en el icono y elige Salir.
+pt Para fechar, clique no ícone com o botão direito e escolha Sair.
+de Zum Beenden das Symbol rechts anklicken und „Beenden“ wählen.
+
+The WiFi adapter did not accept this now; it will be tried again once connected.
+zh WiFi 网卡目前没有接受此设置；连接后会再次尝试。
+ru Адаптер WiFi сейчас не принял настройку; попытка повторится после подключения.
+es El adaptador WiFi no lo aceptó ahora; se intentará de nuevo al conectar.
+pt O adaptador WiFi não aceitou agora; nova tentativa será feita ao conectar.
+de Der WLAN-Adapter hat das jetzt nicht angenommen; bei bestehender Verbindung wird es erneut versucht.
+
+The setup could not be opened.
+zh 无法打开安装程序。
+ru Не удалось открыть установку.
+es No se pudo abrir la instalación.
+pt Não foi possível abrir a instalação.
+de Das Setup ließ sich nicht öffnen.
+
+The settings file could not be written.
+zh 无法写入设置文件。
+ru Не удалось записать файл настроек.
+es No se pudo escribir el archivo de ajustes.
+pt Não foi possível gravar o arquivo de ajustes.
+de Die Einstellungsdatei ließ sich nicht schreiben.
+
+New version available
+zh 有新版本
+ru Доступна новая версия
+es Hay una versión nueva
+pt Nova versão disponível
+de Neue Version verfügbar
+
+Drive warning
+zh 硬盘警告
+ru Предупреждение о диске
+es Aviso de unidad
+pt Alerta de disco
+de Laufwerkswarnung
+
+The startup task could not be changed.
+zh 无法更改启动任务。
+ru Не удалось изменить задачу автозапуска.
+es No se pudo cambiar la tarea de inicio.
+pt Não foi possível mudar a tarefa de início.
+de Die Startaufgabe ließ sich nicht ändern.
+
+Open GCC LITE
+zh 打开 GCC LITE
+ru Открыть GCC LITE
+es Abrir GCC LITE
+pt Abrir o GCC LITE
+de GCC LITE öffnen
+
+Turn lights on
+zh 开灯
+ru Включить подсветку
+es Encender luces
+pt Ligar as luzes
+de Licht einschalten
+
+Turn lights off
+zh 关灯
+ru Выключить подсветку
+es Apagar luces
+pt Desligar as luzes
+de Licht ausschalten
+
+Check for updates
+zh 检查更新
+ru Проверить обновления
+es Buscar actualizaciones
+pt Verificar atualizações
+de Nach Updates suchen
+
+Exit
+zh 退出
+ru Выход
+es Salir
+pt Sair
+de Beenden
+
+Checkup
+zh 检查
+ru Проверка
+es Revisión
+pt Verificação
+de Prüfung
+
+GIGABYTE Control Center is open in the background
+zh GIGABYTE Control Center 正在后台运行
+ru GIGABYTE Control Center работает в фоне
+es GIGABYTE Control Center está abierto en segundo plano
+pt O GIGABYTE Control Center está aberto em segundo plano
+de GIGABYTE Control Center läuft im Hintergrund
+
+Another program is open: {0}
+zh 另一个程序正在运行：{0}
+ru Открыта другая программа: {0}
+es Hay otro programa abierto: {0}
+pt Outro programa está aberto: {0}
+de Ein anderes Programm ist offen: {0}
+
+No other program controls the lights or fans
+zh 没有其他程序控制灯光或风扇
+ru Другие программы не управляют подсветкой и вентиляторами
+es Ningún otro programa controla las luces o los ventiladores
+pt Nenhum outro programa controla as luzes ou ventoinhas
+de Kein anderes Programm steuert Licht oder Lüfter
+
+No administrator rights
+zh 没有管理员权限
+ru Нет прав администратора
+es Sin permisos de administrador
+pt Sem direitos de administrador
+de Keine Administratorrechte
+
+Fans, temperatures and voltages cannot be read or set without them.
+zh 没有该权限就无法读取或设置风扇、温度和电压。
+ru Без них нельзя читать и настраивать вентиляторы, температуры и напряжения.
+es Sin ellos no se pueden leer ni ajustar los ventiladores, las temperaturas y los voltajes.
+pt Sem eles não é possível ler nem ajustar ventoinhas, temperaturas e tensões.
+de Ohne sie lassen sich Lüfter, Temperaturen und Spannungen weder lesen noch einstellen.
+
+The fan chip cannot be reached
+zh 无法访问风扇芯片
+ru Нет связи с чипом вентиляторов
+es No se puede acceder al chip de los ventiladores
+pt Não foi possível acessar o chip das ventoinhas
+de Der Lüfterchip ist nicht erreichbar
+
+The processor is very hot: {0} °C
+zh 处理器温度过高：{0} °C
+ru Процессор сильно нагрет: {0} °C
+es El procesador está muy caliente: {0} °C
+pt O processador está muito quente: {0} °C
+de Der Prozessor ist sehr heiß: {0} °C
+
+Processor temperature is normal: {0} °C
+zh 处理器温度正常：{0} °C
+ru Температура процессора в норме: {0} °C
+es Temperatura del procesador normal: {0} °C
+pt Temperatura do processador normal: {0} °C
+de Prozessortemperatur ist normal: {0} °C
+
+Not spinning: {0}
+zh 未转动：{0}
+ru Не вращается: {0}
+es No gira: {0}
+pt Não está girando: {0}
+de Dreht sich nicht: {0}
+
+The processor cooler is spinning
+zh 处理器散热器运转正常
+ru Охлаждение процессора вращается
+es El disipador del procesador está girando
+pt O cooler do processador está girando
+de Der Prozessorkühler dreht sich
+
+Memory runs at {0} instead of {1} MT/s
+zh 内存运行在 {0}，而不是 {1} MT/s
+ru Память работает на {0} вместо {1} МТ/с
+es La memoria va a {0} en vez de {1} MT/s
+pt A memória está a {0} em vez de {1} MT/s
+de RAM läuft mit {0} statt {1} MT/s
+
+Memory runs in one channel
+zh 内存以单通道运行
+ru Память работает в одном канале
+es La memoria funciona en un solo canal
+pt A memória funciona em um só canal
+de RAM läuft in nur einem Kanal
+
+Memory runs at full speed
+zh 内存以全速运行
+ru Память работает на полной скорости
+es La memoria funciona a toda velocidad
+pt A memória funciona na velocidade máxima
+de RAM läuft mit voller Geschwindigkeit
+
+This drive needs attention: {0}
+zh 此硬盘需要注意：{0}
+ru Этот диск требует внимания: {0}
+es Esta unidad necesita atención: {0}
+pt Esta unidade precisa de atenção: {0}
+de Dieses Laufwerk braucht Aufmerksamkeit: {0}
+
+No sudden shutdown in the last 7 days
+zh 最近 7 天没有意外关机
+ru За последние 7 дней не было внезапных выключений
+es Sin apagados repentinos en los últimos 7 días
+pt Nenhum desligamento repentino nos últimos 7 dias
+de Kein plötzliches Ausschalten in den letzten 7 Tagen
+
+The computer went off suddenly
+zh 电脑曾突然关机
+ru Компьютер внезапно выключился
+es El equipo se apagó de repente
+pt O computador desligou de repente
+de Der Computer ging plötzlich aus
+
+Windows crashed with a blue screen
+zh Windows 蓝屏崩溃
+ru Windows завершилась синим экраном
+es Windows falló con una pantalla azul
+pt O Windows travou com tela azul
+de Windows ist mit einem Bluescreen abgestürzt
+
+New BIOS version: {0}
+zh BIOS 新版本：{0}
+ru Новая версия BIOS: {0}
+es Nueva versión de la BIOS: {0}
+pt Nova versão da BIOS: {0}
+de Neue BIOS-Version: {0}
+
+BIOS and drivers are up to date
+zh BIOS 和驱动程序均为最新
+ru BIOS и драйверы актуальны
+es BIOS y controladores al día
+pt BIOS e drivers atualizados
+de BIOS und Treiber sind aktuell
+
+Close it
+zh 关闭它
+ru Закрыть
+es Cerrarlo
+pt Fechar
+de Schließen
+
+Got it
+zh 知道了
+ru Понятно
+es Entendido
+pt Entendi
+de Verstanden
+
+Looking…
+zh 正在检查…
+ru Проверка…
+es Revisando…
+pt Verificando…
+de Wird geprüft…
+
+Nothing needs to be fixed.
+zh 没有需要解决的问题。
+ru Исправлять ничего не нужно.
+es No hay nada que arreglar.
+pt Não há nada para corrigir.
+de Es gibt nichts zu beheben.
+
+Worth fixing: {0}
+zh 建议解决：{0}
+ru Стоит исправить: {0}
+es Conviene arreglar: {0}
+pt Vale corrigir: {0}
+de Sollte behoben werden: {0}
+
+Problems and solutions
+zh 问题与解决方法
+ru Проблемы и решения
+es Problemas y soluciones
+pt Problemas e soluções
+de Probleme und Lösungen
+
+All good
+zh 一切正常
+ru Всё в порядке
+es Todo bien
+pt Tudo certo
+de Alles in Ordnung
+
+See all ({0})
+zh 查看全部（{0}）
+ru Показать все ({0})
+es Ver todo ({0})
+pt Ver tudo ({0})
+de Alle zeigen ({0})
+
+See the solution
+zh 查看解决方法
+ru Как исправить
+es Ver la solución
+pt Ver a solução
+de Lösung zeigen
+
+now {0}  ·  highest {1}
+zh 当前 {0}  ·  最高 {1}
+ru сейчас {0}  ·  максимум {1}
+es ahora {0}  ·  máximo {1}
+pt agora {0}  ·  máximo {1}
+de jetzt {0}  ·  höchstens {1}
+
+It sets the lights and fans too, so they can get mixed up. Click here to close it.
+zh 它也会控制灯光和风扇，可能互相冲突。点击这里关闭它。
+ru Она тоже управляет подсветкой и вентиляторами и может мешать. Нажмите, чтобы закрыть её.
+es También controla las luces y los ventiladores y pueden interferir. Haz clic aquí para cerrarlo.
+pt Ele também controla as luzes e ventoinhas e pode interferir. Clique aqui para fechá-lo.
+de Es steuert ebenfalls Licht und Lüfter, das kann sich stören. Klicke hier, um es zu schließen.
+
+GIGABYTE Control Center is closed and no longer starts with Windows.
+zh GIGABYTE Control Center 已关闭，不再随 Windows 启动。
+ru GIGABYTE Control Center закрыта и больше не запускается с Windows.
+es GIGABYTE Control Center está cerrado y ya no se inicia con Windows.
+pt O GIGABYTE Control Center foi fechado e não inicia mais com o Windows.
+de GIGABYTE Control Center ist geschlossen und startet nicht mehr mit Windows.
+
+This computer
+zh 本机
+ru Этот компьютер
+es Este equipo
+pt Este computador
+de Dieser Computer
+
+Perhaps a phone or tablet
+zh 可能是手机或平板
+ru Возможно, телефон или планшет
+es Quizá un móvil o una tableta
+pt Talvez um celular ou tablet
+de Vielleicht ein Handy oder Tablet
+
+Devices on the network
+zh 网络中的设备
+ru Устройства в сети
+es Dispositivos en la red
+pt Dispositivos na rede
+de Geräte im Netzwerk
+
+{0} devices on the network
+zh 网络中有 {0} 台设备
+ru Устройств в сети: {0}
+es Dispositivos en la red: {0}
+pt Dispositivos na rede: {0}
+de {0} Geräte im Netzwerk
+
+No connected network was found.
+zh 未找到已连接的网络。
+ru Подключённая сеть не найдена.
+es No se encontró ninguna red conectada.
+pt Nenhuma rede conectada foi encontrada.
+de Es wurde kein verbundenes Netzwerk gefunden.
+
+Looking for devices…
+zh 正在查找设备…
+ru Поиск устройств…
+es Buscando dispositivos…
+pt Procurando dispositivos…
+de Geräte werden gesucht…
+
+Reconnecting…
+zh 正在重新连接…
+ru Переподключение…
+es Reconectando…
+pt Reconectando…
+de Wird neu verbunden…
+
+Reconnect now
+zh 立即重新连接
+ru Переподключить
+es Reconectar ahora
+pt Reconectar agora
+de Neu verbinden
+
+Repair a stuck connection
+zh 自动修复卡住的连接
+ru Восстанавливать связь
+es Reparar la conexión sola
+pt Reparar a conexão sozinho
+de Verbindung selbst reparieren
+
+Last repair: {0}, the internet was back after {1} s.
+zh 上次修复：{0}，{1} 秒后恢复上网。
+ru Последний раз: {0}, интернет вернулся через {1} с.
+es Última reparación: {0}; internet volvió en {1} s.
+pt Último reparo: {0}; a internet voltou em {1} s.
+de Zuletzt: {0}, nach {1} s war das Internet wieder da.
+
+Last try: {0}, it did not help. Restart the router.
+zh 上次尝试：{0}，没有效果。请重启路由器。
+ru Последняя попытка: {0}, не помогло. Перезапустите роутер.
+es Último intento: {0}, no ayudó. Reinicia el router.
+pt Última tentativa: {0}, não ajudou. Reinicie o roteador.
+de Letzter Versuch: {0}, ohne Erfolg. Starte den Router neu.
+
+Guest code
+zh 访客二维码
+ru Код для гостей
+es Código para invitados
+pt Código para visitas
+de Gästecode
+
+Hide the code
+zh 隐藏二维码
+ru Скрыть код
+es Ocultar el código
+pt Ocultar o código
+de Code ausblenden
+
+Show the code
+zh 显示二维码
+ru Показать код
+es Mostrar el código
+pt Mostrar o código
+de Code anzeigen
+
+There is no WiFi connection, or Windows does not show its name. If location access is off, turn it on in Windows settings.
+zh 没有 WiFi 连接，或 Windows 未提供其名称。如果位置权限已关闭，请在 Windows 设置中打开。
+ru Нет подключения к WiFi, или Windows не показывает имя сети. Если доступ к местоположению выключен, включите его в параметрах Windows.
+es No hay conexión WiFi o Windows no muestra su nombre. Si el acceso a la ubicación está desactivado, actívalo en la configuración de Windows.
+pt Não há conexão WiFi ou o Windows não mostra o nome dela. Se o acesso à localização estiver desligado, ligue-o nas configurações do Windows.
+de Es gibt keine WLAN-Verbindung, oder Windows zeigt ihren Namen nicht. Ist der Standortzugriff aus, schalte ihn in den Windows-Einstellungen ein.
+
+Everybody has an own user name on this network, so a code cannot share it.
+zh 此网络中每个人都有自己的用户名，因此无法通过二维码分享。
+ru В этой сети у каждого своё имя пользователя, поэтому поделиться ею через код нельзя.
+es En esta red cada persona tiene su propio usuario, así que no se puede compartir con un código.
+pt Nesta rede cada pessoa tem o próprio usuário, então um código não consegue compartilhá-la.
+de In diesem Netzwerk hat jeder einen eigenen Benutzernamen, deshalb lässt es sich nicht per Code teilen.
+
+Windows shows the password of this network only to administrators.
+zh Windows 仅向管理员显示此网络的密码。
+ru Windows показывает пароль этой сети только администраторам.
+es Windows muestra la contraseña de esta red solo a los administradores.
+pt O Windows mostra a senha desta rede apenas a administradores.
+de Windows zeigt das Passwort dieses Netzwerks nur Administratoren.
+
+Record in background
+zh 后台记录
+ru Писать в фоне
+es Registrar siempre
+pt Gravar sempre
+de Immer aufzeichnen
+
+Networks around here
+zh 附近的网络
+ru Сети поблизости
+es Redes cercanas
+pt Redes por perto
+de Netzwerke in der Nähe
+
+New devices on the network
+zh 网络中的新设备
+ru Новые устройства в сети
+es Dispositivos nuevos en la red
+pt Novos dispositivos na rede
+de Neue Geräte im Netzwerk
+
+The test is done.
+zh 测试完成。
+ru Тест завершён.
+es La prueba ha terminado.
+pt O teste terminou.
+de Der Test ist fertig.
+
+Mbit/s
+zh Mbit/s
+ru Мбит/с
+es Mbit/s
+pt Mbit/s
+de Mbit/s
+
+Downloading
+zh 正在下载
+ru Загрузка
+es Descargando
+pt Baixando
+de Download läuft
+
+Uploading
+zh 正在上传
+ru Отправка
+es Subiendo
+pt Enviando
+de Upload läuft
+
+Test again
+zh 重新测试
+ru Повторить тест
+es Probar de nuevo
+pt Testar de novo
+de Erneut testen
+
+Start the test
+zh 开始测试
+ru Начать тест
+es Iniciar la prueba
+pt Iniciar o teste
+de Test starten
+
+used: {0}
+zh 已用流量：{0}
+ru израсходовано: {0}
+es usado: {0}
+pt usado: {0}
+de verbraucht: {0}
+
+Speed over time
+zh 速度变化
+ru Ход скорости
+es Velocidad en el tiempo
+pt Velocidade ao longo do teste
+de Verlauf
+
+Drawn here during the test.
+zh 测试时在此绘制。
+ru Появится во время теста.
+es Se dibuja aquí durante la prueba.
+pt Desenhado aqui durante o teste.
+de Wird während des Tests gezeichnet.
+
+WiFi radar
+zh WiFi 雷达
+ru Радар WiFi
+es Radar WiFi
+pt Radar WiFi
+de WLAN-Radar
+
+Speed test
+zh 测速
+ru Тест скорости
+es Prueba de velocidad
+pt Teste de velocidade
+de Geschwindigkeitstest
+
+WiFi for guests
+zh 访客 WiFi
+ru WiFi для гостей
+es WiFi para invitados
+pt WiFi para visitas
+de WLAN für Gäste
+
+Radar
+zh 雷达
+ru Радар
+es Radar
+pt Radar
+de Radar
+
+Devices
+zh 设备
+ru Устройства
+es Dispositivos
+pt Aparelhos
+de Geräte
+
+Guest
+zh 访客
+ru Гости
+es Invitados
+pt Visitas
+de Gäste
+
+Connected again after {0} seconds.
+zh {0} 秒后重新连接成功。
+ru Соединение восстановлено за {0} с.
+es Conectado de nuevo tras {0} segundos.
+pt Conectado de novo após {0} segundos.
+de Nach {0} Sekunden wieder verbunden.
+
+The WiFi could not be renewed, or there is no internet.
+zh 无法重新连接 WiFi，或没有互联网。
+ru Не удалось переподключить WiFi, или нет интернета.
+es No se pudo renovar el WiFi o no hay internet.
+pt Não foi possível renovar o WiFi ou não há internet.
+de Das WLAN ließ sich nicht erneuern, oder es gibt kein Internet.
+
+{0} and {1} more
+zh {0} 及另外 {1} 台
+ru {0} и ещё {1}
+es {0} y {1} más
+pt {0} e mais {1}
+de {0} und {1} weitere
+
+A new device joined your network
+zh 有新设备加入您的网络
+ru К вашей сети подключилось новое устройство
+es Un dispositivo nuevo entró en tu red
+pt Um novo dispositivo entrou na sua rede
+de Ein neues Gerät ist in deinem Netzwerk
+
+The WiFi adapter lost the connection
+zh WiFi 网卡失去了连接
+ru Адаптер WiFi потерял соединение
+es El adaptador WiFi perdió la conexión
+pt O adaptador WiFi perdeu a conexão
+de Der WLAN-Adapter hat die Verbindung verloren
+
+WiFi was turned off or the computer slept
+zh WiFi 已关闭或电脑进入睡眠
+ru WiFi выключен или компьютер спал
+es Se apagó el WiFi o el equipo entró en reposo
+pt O WiFi foi desligado ou o computador dormiu
+de WLAN ausgeschaltet oder Computer im Ruhezustand
+
+The connection was lost (code {0})
+zh 连接中断（代码 {0}）
+ru Соединение потеряно (код {0})
+es Se perdió la conexión (código {0})
+pt A conexão caiu (código {0})
+de Die Verbindung ging verloren (Code {0})
+
+Windows ended the connection (code {0})
+zh Windows 断开了连接（代码 {0}）
+ru Windows завершила соединение (код {0})
+es Windows cerró la conexión (código {0})
+pt O Windows encerrou a conexão (código {0})
+de Windows hat die Verbindung beendet (Code {0})
+
+New fan profile
+zh 新风扇配置
+ru Новый профиль
+es Perfil nuevo
+pt Novo perfil
+de Neues Profil
+
+Undo
+zh 撤销
+ru Отменить
+es Deshacer
+pt Desfazer
+de Rückgängig
+
+There can be {0} profiles. Delete one first.
+zh 最多可有 {0} 个配置。请先删除一个。
+ru Профилей может быть не больше {0}. Сначала удалите один.
+es Puede haber {0} perfiles como máximo. Borra uno antes.
+pt Pode haver no máximo {0} perfis. Exclua um antes.
+de Es sind höchstens {0} Profile möglich. Lösche erst eins.
+
+{0} was made; your changes are saved there.
+zh 已新建{0}，您的更改保存在其中。
+ru Создан профиль {0}, изменения сохраняются в нём.
+es Se creó {0}; tus cambios se guardan ahí.
+pt {0} foi criado; suas mudanças ficam salvas nele.
+de {0} wurde angelegt, deine Änderungen werden dort gespeichert.
+
+Back to {0}.
+zh 已返回{0}。
+ru Возврат к профилю {0}.
+es De vuelta a {0}.
+pt De volta a {0}.
+de Zurück zu {0}.
+
+Details
+zh 详情
+ru Подробнее
+es Detalles
+pt Detalhes
+de Details
+
+The lights can flicker. If you close it here, it no longer starts with Windows.
+zh 灯光可能会闪烁。在此关闭后，它不再随 Windows 启动。
+ru Подсветка может мигать. Если закрыть здесь, с Windows она больше не запустится.
+es Las luces pueden parpadear. Si lo cierras aquí, ya no arranca con Windows.
+pt As luzes podem piscar. Se fechar aqui, ele não inicia mais com o Windows.
+de Das Licht kann flackern. Hier geschlossen, startet es nicht mehr mit Windows.
+
+If the lights flicker, close one of the two.
+zh 如果灯光闪烁，请关闭其中一个。
+ru Если подсветка мигает, закройте одну из программ.
+es Si las luces parpadean, cierra uno de los dos.
+pt Se as luzes piscarem, feche um dos dois.
+de Wenn das Licht flackert, schließe eines der beiden.
+
+Check that the pump and the fan spin, and clean off the dust.
+zh 检查水泵和风扇是否转动，并清理灰尘。
+ru Проверьте, что помпа и вентилятор вращаются, и удалите пыль.
+es Comprueba que la bomba y el ventilador giran y quita el polvo.
+pt Veja se a bomba e a ventoinha giram e limpe o pó.
+de Prüfe, ob Pumpe und Lüfter drehen, und entferne den Staub.
+
+Shut the computer down and check its cable.
+zh 请关机并检查其线缆。
+ru Выключите компьютер и проверьте кабель.
+es Apaga el equipo y revisa su cable.
+pt Desligue o computador e verifique o cabo.
+de Fahre den Computer herunter und prüfe das Kabel.
+
+Turn on the EXPO or XMP profile in the BIOS.
+zh 请在 BIOS 中启用 EXPO 或 XMP 配置。
+ru Включите профиль EXPO или XMP в BIOS.
+es Activa el perfil EXPO o XMP en la BIOS.
+pt Ative o perfil EXPO ou XMP na BIOS.
+de Schalte im BIOS das EXPO- oder XMP-Profil ein.
+
+Add a second module of the same kind.
+zh 请再加一根相同的内存条。
+ru Добавьте второй такой же модуль.
+es Añade un segundo módulo igual.
+pt Adicione um segundo módulo igual.
+de Stecke ein zweites gleiches Modul dazu.
+
+Back up your important files first.
+zh 请先备份重要文件。
+ru Сначала сохраните копию важных файлов.
+es Primero haz copia de tus archivos importantes.
+pt Primeiro faça backup dos arquivos importantes.
+de Sichere zuerst deine wichtigen Dateien.
+
+Started again: {0}. If there was no power cut, check the power cable. If it happens again, suspect the power supply.
+zh 重新启动：{0}。如果没有停电，请检查电源线。再次发生时，首先怀疑电源。
+ru Снова включён: {0}. Если свет не отключали, проверьте кабель питания. Если повторится, дело скорее всего в блоке питания.
+es Volvió a arrancar: {0}. Si no hubo apagón, revisa el cable de corriente. Si se repite, sospecha de la fuente.
+pt Ligado de novo: {0}. Se não faltou luz, verifique o cabo de energia. Se repetir, suspeite da fonte.
+de Wieder gestartet: {0}. Ohne Stromausfall: prüfe das Netzkabel. Passiert es wieder, ist zuerst das Netzteil verdächtig.
+
+Started again: {0}. Error code: {1}. Update the drivers and the BIOS.
+zh 重新启动：{0}。错误代码：{1}。请更新驱动和 BIOS。
+ru Снова включён: {0}. Код ошибки: {1}. Обновите драйверы и BIOS.
+es Volvió a arrancar: {0}. Código de error: {1}. Actualiza los controladores y la BIOS.
+pt Ligado de novo: {0}. Código de erro: {1}. Atualize os drivers e a BIOS.
+de Wieder gestartet: {0}. Fehlercode: {1}. Aktualisiere Treiber und BIOS.
+
+The update resets the BIOS settings. Turn EXPO on again afterwards.
+zh 更新会重置 BIOS 设置，之后请重新启用 EXPO。
+ru Обновление сбросит настройки BIOS. Потом снова включите EXPO.
+es La actualización restablece la BIOS. Después vuelve a activar EXPO.
+pt A atualização redefine a BIOS. Depois ative o EXPO de novo.
+de Das Update setzt das BIOS zurück. Schalte EXPO danach wieder ein.
+
+Windows needs the location permission to show the networks around you.
+zh 要显示周围的网络，Windows 需要位置权限。
+ru Чтобы показать сети рядом, Windows нужен доступ к местоположению.
+es Para mostrar las redes cercanas, Windows necesita el permiso de ubicación.
+pt Para mostrar as redes próximas, o Windows precisa da permissão de localização.
+de Um Netze in der Nähe zu zeigen, braucht Windows die Standortfreigabe.
+
+Your channel is crowded. The quietest one right now is {0}.
+zh 您的信道拥挤。目前最空闲的是 {0}。
+ru Ваш канал перегружен. Самый свободный сейчас: {0}.
+es Tu canal está saturado. El más libre ahora es {0}.
+pt Seu canal está cheio. O mais livre agora é o {0}.
+de Dein Kanal ist überfüllt. Am ruhigsten ist gerade {0}.
+
+WiFi is not connected.
+zh WiFi 未连接。
+ru WiFi не подключён.
+es El WiFi no está conectado.
+pt O WiFi não está conectado.
+de WLAN ist nicht verbunden.
+
+Your channel is quiet.
+zh 您的信道很空闲。
+ru Ваш канал свободен.
+es Tu canal está libre.
+pt Seu canal está livre.
+de Dein Kanal ist ruhig.
+
+The same network is here on a faster band: {0}. Connect to that one.
+zh 同一网络在更快的频段也可用：{0}。请连接到它。
+ru Та же сеть есть в более быстром диапазоне: {0}. Подключитесь к ней.
+es La misma red está en una banda más rápida: {0}. Conéctate a esa.
+pt A mesma rede está em uma banda mais rápida: {0}. Conecte-se a ela.
+de Dasselbe Netz gibt es auf einem schnelleren Band: {0}. Verbinde dich damit.
+
+All channels are crowded. Use a 5 or 6 GHz network.
+zh 所有信道都很拥挤。请使用 5 或 6 GHz 网络。
+ru Все каналы перегружены. Перейдите на сеть 5 или 6 ГГц.
+es Todos los canales están saturados. Usa una red de 5 o 6 GHz.
+pt Todos os canais estão cheios. Use uma rede de 5 ou 6 GHz.
+de Alle Kanäle sind überfüllt. Nutze ein 5- oder 6-GHz-Netz.
+
+No cable is plugged in.
+zh 未插入网线。
+ru Кабель не подключён.
+es No hay ningún cable conectado.
+pt Nenhum cabo conectado.
+de Es steckt kein Kabel.
+
+The cable does not reach gigabit speed. Try another cable or port.
+zh 网线达不到千兆速度。请换一根网线或端口。
+ru Кабель не достигает гигабита. Попробуйте другой кабель или порт.
+es El cable no llega a gigabit. Prueba otro cable o puerto.
+pt O cabo não chega a gigabit. Tente outro cabo ou porta.
+de Das Kabel erreicht kein Gigabit. Probiere ein anderes Kabel oder einen anderen Anschluss.
+
+Damaged packets have arrived. Check the cable and its plugs.
+zh 收到了损坏的数据包。请检查网线和插头。
+ru Приходили повреждённые пакеты. Проверьте кабель и разъёмы.
+es Llegaron paquetes dañados. Revisa el cable y sus conectores.
+pt Chegaram pacotes danificados. Verifique o cabo e os conectores.
+de Es kamen beschädigte Pakete an. Prüfe das Kabel und die Stecker.
+
+Windows keeps no WiFi log on this computer.
+zh Windows 在此电脑上没有 WiFi 日志。
+ru Windows не ведёт журнал WiFi на этом компьютере.
+es Windows no guarda un registro WiFi en este equipo.
+pt O Windows não guarda um registro de WiFi neste computador.
+de Windows führt auf diesem Computer kein WLAN-Protokoll.
+
+The WiFi is lost often. Update the WiFi driver and restart the router.
+zh WiFi 经常断开。请更新 WiFi 驱动并重启路由器。
+ru WiFi часто обрывается. Обновите драйвер WiFi и перезапустите роутер.
+es El WiFi se corta a menudo. Actualiza su controlador y reinicia el router.
+pt O WiFi cai com frequência. Atualize o driver e reinicie o roteador.
+de Das WLAN bricht oft ab. Aktualisiere den WLAN-Treiber und starte den Router neu.
+
+There were a few losses this week.
+zh 本周有几次断开。
+ru На этой неделе было несколько обрывов.
+es Hubo algunos cortes esta semana.
+pt Houve algumas quedas nesta semana.
+de Diese Woche gab es ein paar Abbrüche.
+
+The connection was steady this week.
+zh 本周连接稳定。
+ru На этой неделе связь была стабильной.
+es La conexión fue estable esta semana.
+pt A conexão ficou estável nesta semana.
+de Die Verbindung war diese Woche stabil.
+
+Reconnects when nothing arrives for 20 seconds.
+zh 若 20 秒没有数据则重新连接。
+ru Переподключает, если интернета нет 20 секунд.
+es Reconecta si no llega nada en 20 segundos.
+pt Reconecta se nada chegar em 20 segundos.
+de Verbindet neu, wenn 20 Sekunden nichts ankommt.
+
+This board is not listed, so the names of fans and temperatures are guesses.
+zh 此主板不在列表中，风扇和温度名称为推测。
+ru Этой платы нет в списке, названия вентиляторов и датчиков предположительны.
+es Esta placa no está en la lista; los nombres de ventiladores y sensores son supuestos.
+pt Esta placa não está na lista; os nomes de ventoinhas e sensores são suposições.
+de Dieses Mainboard ist nicht gelistet, die Namen von Lüftern und Sensoren sind geraten.
+
+This fan speeds up for 15 seconds.
+zh 此风扇将加速 15 秒。
+ru Этот вентилятор ускорится на 15 секунд.
+es Este ventilador acelera durante 15 segundos.
+pt Esta ventoinha acelera por 15 segundos.
+de Dieser Lüfter dreht 15 Sekunden schneller.
+
+The code contains your password. Do not share a screenshot of it.
+zh 此码包含您的密码，请勿分享截图。
+ru В коде ваш пароль, не делитесь его снимком.
+es El código contiene tu contraseña; no compartas una captura.
+pt O código contém sua senha; não compartilhe uma captura.
+de Der Code enthält dein Passwort. Teile kein Bildschirmfoto davon.
+
+Not measured yet.
+zh 尚未测量。
+ru Ещё не измерено.
+es Aún sin medir.
+pt Ainda não medido.
+de Noch nicht gemessen.
+
+Your connection is fine.
+zh 您的连接正常。
+ru Связь в порядке.
+es Tu conexión está bien.
+pt Sua conexão está boa.
+de Deine Verbindung ist in Ordnung.
+
+The lag is inside your home. Check the cable and restart the router.
+zh 延迟出在家里。请检查网线并重启路由器。
+ru Задержка возникает дома. Проверьте кабель и перезапустите роутер.
+es El retraso está en casa. Revisa el cable y reinicia el router.
+pt A lentidão está em casa. Verifique o cabo e reinicie o roteador.
+de Der Lag entsteht zu Hause. Prüfe das Kabel und starte den Router neu.
+
+Your cable is fine, the lag is on the internet line.
+zh 网线正常，延迟出在互联网线路上。
+ru Кабель в порядке, задержка на линии интернета.
+es El cable está bien, el retraso está en la línea de internet.
+pt O cabo está bom, a lentidão está na linha de internet.
+de Dein Kabel ist in Ordnung, der Lag liegt an der Internetleitung.
+
+The lag comes from the WiFi. Move closer to the router or use its 5 GHz network.
+zh 延迟来自 WiFi。请靠近路由器或使用 5 GHz 网络。
+ru Задержка из-за WiFi. Сядьте ближе к роутеру или перейдите на 5 ГГц.
+es El retraso viene del WiFi. Acércate al router o usa su red de 5 GHz.
+pt A lentidão vem do WiFi. Chegue perto do roteador ou use a rede de 5 GHz.
+de Der Lag kommt vom WLAN. Geh näher an den Router oder nutze sein 5-GHz-Netz.
+
+Your WiFi is fine, the lag is on the internet line.
+zh WiFi 正常，延迟出在互联网线路上。
+ru WiFi в порядке, задержка на линии интернета.
+es Tu WiFi está bien, el retraso está en la línea de internet.
+pt Seu WiFi está bom, a lentidão está na linha de internet.
+de Dein WLAN ist in Ordnung, der Lag liegt an der Internetleitung.
+
+The router does not answer, so only the internet is measured.
+zh 路由器没有响应，仅测量互联网。
+ru Роутер не отвечает, измеряется только интернет.
+es El router no responde; solo se mide internet.
+pt O roteador não responde; só a internet é medida.
+de Der Router antwortet nicht, nur das Internet wird gemessen.
+
+Can reduce lag spikes.
+zh 可减少延迟尖峰。
+ru Может уменьшить скачки задержки.
+es Puede reducir los picos de retraso.
+pt Pode reduzir os picos de lentidão.
+de Kann Lag-Spitzen verringern.
+
+This board is not listed, some zones may be unused.
+zh 此主板不在列表中，部分区域可能无效。
+ru Этой платы нет в списке, некоторые зоны могут не работать.
+es Esta placa no está en la lista; algunas zonas pueden no usarse.
+pt Esta placa não está na lista; algumas zonas podem não ter uso.
+de Dieses Mainboard ist nicht gelistet, manche Zonen sind vielleicht leer.
+
+GIGABYTE Control Center is open, the lights can flicker.
+zh GIGABYTE Control Center 正在运行，灯光可能会闪烁。
+ru GIGABYTE Control Center открыта, подсветка может мигать.
+es GIGABYTE Control Center está abierto; las luces pueden parpadear.
+pt O GIGABYTE Control Center está aberto; as luzes podem piscar.
+de GIGABYTE Control Center ist offen, das Licht kann flackern.
+
+The memory runs in one channel.
+zh 内存以单通道运行。
+ru Память работает в одном канале.
+es La memoria funciona en un solo canal.
+pt A memória funciona em um só canal.
+de Der Speicher läuft in einem Kanal.
+
+Spread the modules over both channels.
+zh 请将内存条分布到两个通道。
+ru Распределите модули по двум каналам.
+es Reparte los módulos en ambos canales.
+pt Distribua os módulos nos dois canais.
+de Verteile die Module auf beide Kanäle.
+
+Add a second module of the same kind in slot {0}.
+zh 请在插槽 {0} 再插一根相同的内存条。
+ru Добавьте второй такой же модуль в слот {0}.
+es Añade un segundo módulo igual en la ranura {0}.
+pt Adicione um segundo módulo igual no slot {0}.
+de Stecke ein zweites gleiches Modul in Steckplatz {0}.
+
+The modules are made for {0} MT/s but run at {1} MT/s. Turn on XMP or EXPO in the BIOS.
+zh 内存条为 {0} MT/s，但以 {1} MT/s 运行。请在 BIOS 中启用 XMP 或 EXPO。
+ru Модули на {0} МТ/с работают на {1} МТ/с. Включите XMP или EXPO в BIOS.
+es Los módulos son de {0} MT/s, pero van a {1} MT/s. Activa XMP o EXPO en la BIOS.
+pt Os módulos são de {0} MT/s, mas rodam a {1} MT/s. Ative XMP ou EXPO na BIOS.
+de Die Module für {0} MT/s laufen mit {1} MT/s. Schalte im BIOS XMP oder EXPO ein.
+
+The closer to the middle, the stronger. The directions are not real.
+zh 越靠近中心信号越强，方向仅为示意。
+ru Чем ближе к центру, тем сильнее. Направления условные.
+es Cuanto más cerca del centro, más fuerte. Las direcciones no son reales.
+pt Quanto mais perto do centro, mais forte. As direções não são reais.
+de Je näher an der Mitte, desto stärker. Die Richtungen sind nicht echt.
+
+Open the program again for the window. No alerts either.
+zh 再次打开程序即可显示窗口，也不会有提醒。
+ru Окно откроется при повторном запуске. Уведомлений нет.
+es Abre el programa otra vez para verlo. Sin avisos.
+pt Abra o programa de novo para vê-lo. Sem avisos.
+de Programm erneut öffnen, um es zu sehen. Keine Hinweise.
+
+Not affiliated with GIGABYTE. You change hardware settings at your own risk.
+zh 与技嘉无关。更改硬件设置的风险由您自行承担。
+ru Не связано с GIGABYTE. Настройки оборудования вы меняете на свой риск.
+es Sin relación con GIGABYTE. Cambias los ajustes del hardware bajo tu responsabilidad.
+pt Sem vínculo com a GIGABYTE. Você altera o hardware por sua conta e risco.
+de Keine Verbindung zu GIGABYTE. Hardware-Einstellungen änderst du auf eigenes Risiko.
+
+The test could not be completed. Check your connection.
+zh 测试未能完成。请检查网络连接。
+ru Тест не удалось завершить. Проверьте подключение.
+es No se pudo completar la prueba. Revisa tu conexión.
+pt Não foi possível concluir o teste. Verifique sua conexão.
+de Der Test konnte nicht beendet werden. Prüfe deine Verbindung.
+
+Close to the limit of your WiFi ({0} Mbit/s). Move closer to the router or use its 5 GHz network.
+zh 接近您 WiFi 的上限（{0} Mbit/s）。请靠近路由器或使用 5 GHz 网络。
+ru Близко к пределу WiFi ({0} Мбит/с). Сядьте ближе к роутеру или перейдите на 5 ГГц.
+es Cerca del límite de tu WiFi ({0} Mbit/s). Acércate al router o usa su red de 5 GHz.
+pt Perto do limite do seu WiFi ({0} Mbit/s). Chegue perto do roteador ou use a rede de 5 GHz.
+de Nahe an der Grenze deines WLANs ({0} Mbit/s). Geh näher an den Router oder nutze sein 5-GHz-Netz.
+
+This is the limit of the cable ({0} Mbit/s).
+zh 已达到网线的上限（{0} Mbit/s）。
+ru Это предел кабеля ({0} Мбит/с).
+es Es el límite del cable ({0} Mbit/s).
+pt É o limite do cabo ({0} Mbit/s).
+de Das ist die Grenze des Kabels ({0} Mbit/s).
+
+The speed is set by your internet plan. Your connection at home has {0} Mbit/s.
+zh 速度由您的宽带套餐决定，家中连接为 {0} Mbit/s。
+ru Скорость определяет ваш тариф. Домашнее подключение: {0} Мбит/с.
+es La velocidad la marca tu tarifa. Tu conexión en casa es de {0} Mbit/s.
+pt A velocidade vem do seu plano. Sua conexão em casa é de {0} Mbit/s.
+de Das Tempo bestimmt dein Internettarif. Zu Hause hast du {0} Mbit/s.
+
+Takes about 20 seconds and uses up to 2 GB on a fast line.
+zh 约需 20 秒，在高速线路上最多使用 2 GB 流量。
+ru Займёт около 20 секунд и до 2 ГБ на быстрой линии.
+es Tarda unos 20 segundos y usa hasta 2 GB en una línea rápida.
+pt Leva cerca de 20 segundos e usa até 2 GB em uma linha rápida.
+de Dauert etwa 20 Sekunden und braucht auf schnellen Leitungen bis zu 2 GB.
+
+Copy it to a USB drive and install it with Q-Flash in the BIOS. The power must not go out meanwhile.
+zh 复制到 U 盘，在 BIOS 中用 Q-Flash 安装。期间不能断电。
+ru Скопируйте на USB-накопитель и установите через Q-Flash в BIOS. Питание не должно пропасть.
+es Cópiala a un USB e instálala con Q-Flash en la BIOS. No debe irse la luz mientras tanto.
+pt Copie para um pendrive e instale com o Q-Flash na BIOS. A energia não pode cair durante isso.
+de Kopiere es auf einen USB-Stick und installiere es mit Q-Flash im BIOS. Der Strom darf dabei nicht ausfallen.
+
+There is no newer stable version.
+zh 没有更新的稳定版本。
+ru Более новой стабильной версии нет.
+es No hay una versión estable más nueva.
+pt Não há versão estável mais nova.
+de Es gibt keine neuere stabile Version.
+
+The list has nothing newer, but it can be late. Look at the official page too.
+zh 列表中没有更新的版本，但列表可能滞后。请同时查看官方页面。
+ru В списке новее нет, но он запаздывает. Проверьте и официальную страницу.
+es La lista no tiene nada más nuevo, pero puede ir con retraso. Mira también la página oficial.
+pt A lista não tem nada mais novo, mas pode atrasar. Veja também a página oficial.
+de In der Liste steht nichts Neueres, sie kann aber hinterherhinken. Sieh auch auf der offiziellen Seite nach.
+
+Measures four directions, 10 seconds each.
+zh 测量四个方向，每个 10 秒。
+ru Измеряет четыре стороны по 10 секунд.
+es Mide cuatro direcciones, 10 segundos cada una.
+pt Mede quatro direções, 10 segundos cada.
+de Misst vier Richtungen, je 10 Sekunden.
+
+Best direction: {0} (+{1} dB). Turn the antenna there.
+zh 最佳方向：{0}（+{1} dB）。请将天线转向该方向。
+ru Лучшее направление: {0} (+{1} дБ). Поверните антенну туда.
+es Mejor dirección: {0} (+{1} dB). Gira la antena hacia ahí.
+pt Melhor direção: {0} (+{1} dB). Vire a antena para lá.
+de Beste Richtung: {0} (+{1} dB). Drehe die Antenne dorthin.
+
+There is no clear difference between the directions.
+zh 各方向之间没有明显差别。
+ru Заметной разницы между направлениями нет.
+es No hay una diferencia clara entre las direcciones.
+pt Não há diferença clara entre as direções.
+de Zwischen den Richtungen gibt es keinen klaren Unterschied.
+
+The other pages work without them.
+zh 其他页面无需该权限也能使用。
+ru Остальные страницы работают и без них.
+es Las demás páginas funcionan sin ellos.
+pt As outras páginas funcionam sem eles.
+de Die anderen Seiten funktionieren auch ohne.
+
+No supported fan chip was found on this board.
+zh 此主板上未找到受支持的风扇芯片。
+ru На этой плате не найден поддерживаемый чип вентиляторов.
+es No se encontró un chip de ventiladores compatible en esta placa.
+pt Nenhum chip de ventoinhas compatível foi encontrado nesta placa.
+de Auf diesem Mainboard wurde kein unterstützter Lüfterchip gefunden.
+
+The USB enclosure does not pass on the health record.
+zh USB 硬盘盒不提供健康记录。
+ru USB-корпус не передаёт данные о состоянии.
+es La carcasa USB no transmite los datos de salud.
+pt O gabinete USB não repassa os dados de saúde.
+de Das USB-Gehäuse gibt die Zustandsdaten nicht weiter.
+
+Effect
+zh 效果
+ru Эффект
+es Efecto
+pt Efeito
+de Effekt
+
+Brightness
+zh 亮度
+ru Яркость
+es Brillo
+pt Brilho
+de Helligkeit
+
+Color
+zh 颜色
+ru Цвет
+es Color
+pt Cor
+de Farbe
+
+The light is off.
+zh 灯光已关闭。
+ru Подсветка выключена.
+es La luz está apagada.
+pt A luz está desligada.
+de Das Licht ist aus.
+
+The program has to stay open.
+zh 程序需要保持运行。
+ru Программа должна оставаться открытой.
+es El programa debe seguir abierto.
+pt O programa precisa ficar aberto.
+de Das Programm muss offen bleiben.
+
+Board lights and 12 V strips play the color cycle.
+zh 主板灯光和 12 V 灯带播放颜色循环。
+ru На плате и лентах 12 В идёт смена цветов.
+es Las luces de la placa y tiras de 12 V hacen el ciclo de color.
+pt Luzes da placa e fitas de 12 V fazem o ciclo de cores.
+de Mainboard-Lichter und 12-V-Streifen spielen den Farbwechsel.
+
+{0} device
+zh {0} 设备
+ru Устройство {0}
+es Dispositivo {0}
+pt Dispositivo {0}
+de {0}-Gerät
+
+Unknown device
+zh 未知设备
+ru Неизвестное устройство
+es Dispositivo desconocido
+pt Dispositivo desconhecido
+de Unbekanntes Gerät
+
+highest
+zh 最高
+ru макс.
+es máx.
+pt máx.
+de max.
+
+base
+zh 基准
+ru базовая
+es base
+pt base
+de Basis
+
+Voltage
+zh 电压
+ru Напряжение
+es Voltaje
+pt Tensão
+de Spannung
+
+Cores
+zh 核心
+ru Ядра
+es Núcleos
+pt Núcleos
+de Kerne
+
+Busiest programs
+zh 占用最多的程序
+ru Больше всего нагружают
+es Lo que más trabaja
+pt O que mais usa
+de Größte Verbraucher
+
+Specifications
+zh 规格
+ru Характеристики
+es Características
+pt Especificações
+de Technische Daten
+
+Architecture
+zh 架构
+ru Архитектура
+es Arquitectura
+pt Arquitetura
+de Architektur
+
+Socket
+zh 插槽
+ru Сокет
+es Zócalo
+pt Soquete
+de Sockel
+
+Threads
+zh 线程
+ru Потоки
+es Hilos
+pt Threads
+de Threads
+
+Base clock
+zh 基准频率
+ru Базовая частота
+es Frecuencia base
+pt Frequência base
+de Basistakt
+
+L1 cache
+zh L1 缓存
+ru Кэш L1
+es Caché L1
+pt Cache L1
+de L1-Cache
+
+L2 cache
+zh L2 缓存
+ru Кэш L2
+es Caché L2
+pt Cache L2
+de L2-Cache
+
+L3 cache
+zh L3 缓存
+ru Кэш L3
+es Caché L3
+pt Cache L3
+de L3-Cache
+
+Instruction sets
+zh 指令集
+ru Инструкции
+es Instrucciones
+pt Instruções
+de Befehlssätze
+
+On
+zh 开
+ru Вкл.
+es Activada
+pt Ativada
+de Ein
+
+Virtualization
+zh 虚拟化
+ru Виртуализация
+es Virtualización
+pt Virtualização
+de Virtualisierung

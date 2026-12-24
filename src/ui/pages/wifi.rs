@@ -1,13 +1,15 @@
-//! The WiFi page: live signal and antenna compass.
+//! The network page. This part: live WiFi signal and antenna compass.
 
 use std::collections::VecDeque;
 
 use super::super::gfx::{Font, Rect, lerp, rect};
 use super::super::kit::{Look, Ui, id};
 use super::super::{Action, App};
-use super::{header, latency};
-use crate::lang::decimal;
+use super::{cable, channels, devices, drops, guest, header, latency, radar, speed};
+use crate::lang::{self, decimal};
 use crate::net::compass::{Compass, NOTICEABLE_DB, Quality, Stage, fill, quality};
+use crate::net::drops::Past;
+use crate::net::guest::Why;
 use crate::net::latency::Route;
 use crate::net::wlan::{Link, Wlan};
 use crate::t;
@@ -16,6 +18,32 @@ use crate::win;
 /// Time between two values, ms.
 pub const EVERY_MS: u32 = 250;
 const KEEP: usize = 120;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Tab {
+    #[default]
+    Compass,
+    Radar,
+    Channels,
+    Speed,
+    Latency,
+    Devices,
+    Guest,
+    Drops,
+    Cable,
+}
+
+const TABS: [Tab; 9] = [
+    Tab::Compass,
+    Tab::Radar,
+    Tab::Channels,
+    Tab::Speed,
+    Tab::Latency,
+    Tab::Devices,
+    Tab::Guest,
+    Tab::Drops,
+    Tab::Cable,
+];
 
 #[derive(Default)]
 pub struct View {
@@ -28,25 +56,93 @@ pub struct View {
     pub best: Option<i32>,
     pub history: VecDeque<i32>,
     pub compass: Compass,
-    /// The second half of the page is shown
-    pub testing: bool,
+    pub tab: Tab,
     pub latency: latency::View,
+    pub channels: channels::View,
+    /// The inner one is `None` if Windows has no log
+    pub past: Option<Option<Past>>,
+    pub cable: cable::View,
+    pub devices: devices::View,
+    pub speed: speed::View,
+    pub guest: guest::View,
+    /// Where the radar was drawn
+    pub radar: Rect,
     ticks: u32,
 }
 
+pub use super::devices::title as device_title;
+
 impl View {
+    /// Windows prefers the cable where there is one.
+    pub fn wired(&self) -> bool {
+        self.cable.connected().is_some()
+    }
+
     pub fn route(&self) -> Option<Route> {
-        Route::of(self.wlan.as_ref()?.guid())
+        match self.cable.connected() {
+            Some(port) => Route::of(&port.guid),
+            None => Route::of(self.wlan.as_ref()?.guid()),
+        }
+    }
+
+    pub fn show_guest(&mut self) {
+        let guest = self.wlan.as_ref().map_or(Err(Why::NoNetwork), Wlan::guest);
+        self.guest.show(guest);
+    }
+
+    /// Looks for networks around here.
+    pub fn search(&mut self, now: u64) {
+        if let Some(w) = &self.wlan {
+            w.scan();
+            self.channels.until = now + 4500;
+        }
+    }
+
+    /// What the open tab needs besides the signal
+    fn sample_tab(&mut self) {
+        let second = self.ticks.is_multiple_of(4);
+        if self.tab == Tab::Devices {
+            self.devices.sample();
+        }
+        self.speed.sample();
+        // The password is not left on the screen behind other pages.
+        if self.tab != Tab::Guest {
+            self.guest.code = None;
+        }
+        if second && matches!(self.tab, Tab::Cable | Tab::Latency | Tab::Speed) {
+            self.cable.sample();
+        }
+        if self.tab == Tab::Drops && self.past.is_none() {
+            self.past = Some(crate::net::drops::read());
+        }
+        if matches!(self.tab, Tab::Channels | Tab::Radar) && (second || self.channels.found.is_none()) {
+            if self.channels.found.is_none() {
+                self.search(win::tick());
+            }
+            self.channels.found = self.wlan.as_ref().map(Wlan::networks);
+        }
     }
 
     /// Called regularly while the page is open.
     pub fn sample(&mut self) {
         self.latency.sample();
+        if self.cable.ports.is_none() {
+            self.cable.sample();
+        }
         if self.wlan.is_none() && self.ticks.is_multiple_of(8) {
             self.wlan = Wlan::open();
-            self.looked = true;
             self.adapter = self.wlan.as_ref().map(|w| w.adapter.clone());
+            // Somebody without WiFi came for the cable.
+            if !self.looked
+                && self.adapter.is_none()
+                && self.tab == Tab::Compass
+                && self.cable.ports.as_ref().is_some_and(|p| !p.is_empty())
+            {
+                self.tab = Tab::Cable;
+            }
+            self.looked = true;
         }
+        self.sample_tab();
         let Some(w) = &self.wlan else {
             self.ticks += 1;
             return;
@@ -81,7 +177,9 @@ impl View {
 
     /// Lets go of the card when the page is closed.
     pub fn close(&mut self) {
-        *self = View { compass: std::mem::take(&mut self.compass), testing: self.testing, ..View::default() };
+        // A result stays; a test that is still running ends.
+        let speed = if self.speed.running() { Default::default() } else { std::mem::take(&mut self.speed) };
+        *self = View { compass: std::mem::take(&mut self.compass), tab: self.tab, speed, ..View::default() };
         if matches!(self.compass.stage, Stage::Turn(_) | Stage::Measure(..)) {
             self.compass.cancel();
         }
@@ -109,25 +207,43 @@ fn direction(d: usize) -> &'static str {
 
 pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
     let p = ui.p;
-    let sub = if app.wifi.testing {
-        t!(
-            "Gecikmenin WiFi'den mi internetten mi geldiğini gör.",
-            "See whether the lag comes from the WiFi or the internet."
-        )
-    } else {
-        t!(
-            "Anteni çevirirken sinyali canlı izle ve en iyi yönü bul.",
-            "Watch the signal live while you turn the antenna and find the best direction."
-        )
+    let title = match app.wifi.tab {
+        Tab::Compass => t!("WiFi pusulası", "WiFi compass"),
+        Tab::Radar => t!("WiFi radarı", "WiFi radar"),
+        Tab::Speed => t!("Hız testi", "Speed test"),
+        Tab::Devices => t!("Ağdaki cihazlar", "Devices on the network"),
+        Tab::Guest => t!("Misafir WiFi'si", "WiFi for guests"),
+        Tab::Channels => t!("WiFi kanalları", "WiFi channels"),
+        Tab::Latency => t!("Gecikme", "Latency"),
+        Tab::Drops => t!("WiFi kopmaları", "WiFi losses"),
+        Tab::Cable => t!("Kablolu ağ", "Ethernet"),
     };
-    let tabs = rect(r.right() - 236.0, r.y + 4.0, 236.0, 36.0);
-    let names = [t!("Pusula", "Compass"), t!("Gecikme", "Latency")];
-    if let Some(n) = ui.segment(tabs, "wifi tab", &names, Some(app.wifi.testing.into())) {
-        app.wifi.testing = n == 1;
+    let mut r = header(ui, r, title, "");
+    let tabs = r.top(34.0);
+    r.gap(14.0);
+    let names = [
+        t!("Pusula", "Compass"),
+        t!("Radar", "Radar"),
+        t!("Kanallar", "Channels"),
+        t!("Hız", "Speed"),
+        t!("Gecikme", "Latency"),
+        t!("Cihazlar", "Devices"),
+        t!("Misafir", "Guest"),
+        t!("Kopmalar", "Losses"),
+        t!("Kablo", "Cable"),
+    ];
+    let at = TABS.iter().position(|&t| t == app.wifi.tab);
+    if let Some(n) = ui.segment(tabs, "wifi tab", &names, at) {
+        app.wifi.tab = TABS[n];
     }
-    let title =
-        if app.wifi.testing { t!("WiFi gecikmesi", "WiFi latency") } else { t!("WiFi pusulası", "WiFi compass") };
-    let mut r = header(ui, r, title, sub);
+    match app.wifi.tab {
+        Tab::Cable => return cable::draw(app, ui, r),
+        Tab::Speed => return speed::draw(app, ui, r),
+        Tab::Devices => return devices::draw(app, ui, r),
+        Tab::Latency if app.wifi.wired() => return latency::draw(app, ui, r),
+        Tab::Drops => return drops::draw(app, ui, r),
+        _ => {}
+    }
     if app.wifi.adapter.is_none() {
         let b = r.top(76.0);
         ui.card(b);
@@ -139,9 +255,13 @@ pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
         ui.center(b, text, Font::Body, p.dim);
         return;
     }
-    if app.wifi.testing {
-        latency::draw(app, ui, r);
-        return;
+    match app.wifi.tab {
+        Tab::Latency => return latency::draw(app, ui, r),
+        // Without permission it shows how to give it.
+        Tab::Radar if !matches!(app.wifi.channels.found, Some(Err(()))) => return radar::draw(app, ui, r),
+        Tab::Channels | Tab::Radar => return channels::draw(app, ui, r),
+        Tab::Guest => return guest::draw(app, ui, r),
+        _ => {}
     }
     let dial = r.left((r.w - 14.0) * 0.54);
     r.left(14.0);
@@ -218,11 +338,7 @@ fn compass(app: &mut App, ui: &mut Ui, r: Rect) {
     // What to do, and buttons
     let mut b = rect(r.x + 20.0, r.bottom() - foot, r.w - 40.0, foot - 16.0);
     let text = match c.stage {
-        Stage::Idle => t!(
-            "Pusula anteni sırayla dört yöne çevirmeni ister, her yönde 10 saniye ölçer ve en iyisini gösterir.",
-            "The compass asks you to turn the antenna to four sides, measures each for 10 seconds and shows the best one."
-        )
-        .to_string(),
+        Stage::Idle => t!("Dört yönü 10'ar saniye ölçer.", "Measures four directions, 10 seconds each.").to_string(),
         Stage::Turn(d) => {
             let side = [
                 t!("öne (sana doğru)", "to the front (towards you)"),
@@ -230,34 +346,30 @@ fn compass(app: &mut App, ui: &mut Ui, r: Rect) {
                 t!("arkaya", "to the back"),
                 t!("sola", "to the left"),
             ][d];
-            format!(
-                "{}/4  {} {side} {}",
-                d + 1,
-                t!("Antenin yüzünü", "Turn the front of the antenna"),
-                t!("çevir, sonra düğmeye bas.", "and press the button.")
-            )
+            let text = t!(
+                "Antenin yüzünü {0} çevir, sonra düğmeye bas.",
+                "Turn the front of the antenna {0} and press the button."
+            );
+            format!("{}/4  {}", d + 1, lang::fill(text, &[&side]))
         }
         Stage::Measure(d, _) => format!(
-            "{}/4  {}: {}. {}",
+            "{}/4  {}",
             d + 1,
-            t!("Ölçülüyor", "Measuring"),
-            direction(d),
-            t!("Antene dokunma.", "Do not touch the antenna.")
+            lang::fill(
+                t!("Ölçülüyor: {0}. Antene dokunma.", "Measuring: {0}. Do not touch the antenna."),
+                &[&direction(d)]
+            )
         ),
         Stage::Done => match best {
-            Some((d, gain)) if clear => format!(
-                "{}: {}. {} {} dB {}",
-                t!("En iyi yön", "Best direction"),
-                direction(d),
-                t!("En kötü yönden", "The signal is"),
-                decimal(gain, 0),
-                t!("daha güçlü. Anteni bu yöne çevir.", "stronger than in the worst one. Turn the antenna there.")
+            Some((d, gain)) if clear => lang::fill(
+                t!(
+                    "En iyi yön: {0} (+{1} dB). Anteni bu yöne çevir.",
+                    "Best direction: {0} (+{1} dB). Turn the antenna there."
+                ),
+                &[&direction(d), &decimal(gain, 0)],
             ),
-            _ => t!(
-                "Yönler arasında belirgin bir fark yok. Anteni istediğin yöne bakacak şekilde bırakabilirsin.",
-                "There is no clear difference between the directions. Leave the antenna whichever way you like."
-            )
-            .to_string(),
+            _ => t!("Yönler arasında belirgin fark yok.", "There is no clear difference between the directions.")
+                .to_string(),
         },
     };
     let stage = c.stage;

@@ -4,10 +4,9 @@ use super::super::gfx::{Font, Rect, lerp, rect};
 use super::super::kit::{Look, Ui, icon, id};
 use super::super::theme::Palette;
 use super::super::{Action, App, Page};
-use super::header;
-use super::home::percent;
+use super::header_inside;
 use crate::disk::{Amount, Bus, Disk, Health, Kind, Problem, Record, Verdict};
-use crate::lang::{number, pick, size};
+use crate::lang::{fill, number, percent, pick, size};
 use crate::t;
 
 #[derive(Default)]
@@ -75,21 +74,15 @@ pub fn problem_text(problem: Problem) -> String {
         }
         Problem::Hot => t!("Disk çok ısınmış.", "The drive is too hot."),
         Problem::BadSectors(n) => {
-            return format!(
-                "{} {}",
-                number(n),
-                t!("bozuk sektör var. Verilerini yedekle.", "bad sectors. Back up your data.")
-            );
+            let text = t!("{0} bozuk sektör var. Verilerini yedekle.", "{0} bad sectors. Back up your data.");
+            return fill(text, &[&number(n)]);
         }
         Problem::LostData(n) => {
-            return format!(
-                "{} {}",
-                number(n),
-                t!(
-                    "kez okunan veri düzeltilemedi. Verilerini yedekle.",
-                    "times data could not be read back. Back up your data."
-                )
+            let text = t!(
+                "{0} kez okunan veri düzeltilemedi. Verilerini yedekle.",
+                "{0} times data could not be read back. Back up your data."
             );
+            return fill(text, &[&number(n)]);
         }
     }
     .into()
@@ -116,11 +109,7 @@ pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
     if ui.button(rect(r.right() - w, r.y + 6.0, w, 34.0), id("improve", 0), "", label, Look::Normal) {
         app.act(Action::Open(crate::win::system_dir().join("dfrgui.exe").to_string_lossy().into_owned()));
     }
-    let sub = t!(
-        "Sağlık, sıcaklık ve SMART kayıtları. Program diske hiçbir şey yazmaz.",
-        "Health, temperature and SMART records. Nothing is written to the drives."
-    );
-    let mut r = header(ui, r, t!("SSD ve diskler", "SSDs and drives"), sub);
+    let mut r = header_inside(app, ui, r, t!("SSD ve diskler", "SSDs and drives"), "");
     let list = app.disks.list.as_deref().unwrap_or_default();
     if list.is_empty() {
         let b = r.top(76.0);
@@ -232,10 +221,7 @@ fn summary(ui: &mut Ui, r: Rect, d: &Disk) {
                 "The drive is asleep. Its health was not read, to let it sleep on."
             )
         } else if d.bus == Bus::Usb {
-            t!(
-                "USB kutuları diskin sağlık kaydını Windows'a iletmiyor. Diski doğrudan anakarta bağlarsan burada görünür.",
-                "USB enclosures do not pass the health records on to Windows. Connect the drive to the board to see them."
-            )
+            t!("USB kutusu sağlık kaydını vermiyor.", "The USB enclosure does not pass on the health record.")
         } else {
             t!("Bu disk sağlık kaydı vermiyor.", "This drive gives no health records.")
         };
@@ -305,7 +291,7 @@ fn summary(ui: &mut Ui, r: Rect, d: &Disk) {
 }
 
 fn hours(n: u64) -> String {
-    format!("{} {}", number(n), t!("saat", "h"))
+    fill(t!("{0} saat", "{0} hours"), &[&number(n)])
 }
 
 fn amount(a: Amount) -> String {

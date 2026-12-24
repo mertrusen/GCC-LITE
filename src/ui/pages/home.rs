@@ -7,15 +7,16 @@ use super::{hardware_gate, header};
 use crate::disk::Verdict;
 use crate::hw::board::TEMPS;
 use crate::hw::curve::{Preset, to_percent};
-use crate::lang::{decimal, pick};
+use crate::lang::{decimal, percent, pick};
 use crate::t;
-use crate::worker::HISTORY;
+use crate::worker::{HISTORY, Status};
 
 /// Index of the CPU temperature.
-pub const CPU: usize = 2;
+pub use crate::worker::PROCESSOR as CPU;
 
 pub fn preset_name(p: Preset) -> &'static str {
     match p {
+        Preset::Stock => t!("Varsayılan", "Default"),
         Preset::Silent => t!("Sessiz", "Silent"),
         Preset::Normal => t!("Normal", "Normal"),
         Preset::Performance => t!("Performans", "Performance"),
@@ -30,6 +31,12 @@ pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
     let parts = [app.cpu.as_str(), app.hw.chips.as_str(), bios.as_str()];
     let sub = parts.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("  ·  ");
     let mut r = header(ui, r, &title, &sub);
+
+    let place = Rect { h: 44.0, ..r };
+    if app.hw.status == Status::Ready && super::check::banner(app, ui, place) {
+        r.top(place.h);
+        r.gap(12.0);
+    }
 
     if hardware_gate(app, ui, &mut r) {
         r.gap(14.0);
@@ -125,7 +132,7 @@ fn fan_card(app: &mut App, ui: &mut Ui, r: Rect) {
     let head = b.top(26.0);
     ui.text(head, t!("Fanlar", "Fans"), Font::Title, p.text);
     let (Some(labels), Some(sample)) = (app.hw.labels, app.hw.sample) else { return };
-    let named = |ch: usize| labels.fans[ch].map_or("Fan", |f| pick(f.0));
+    let named = |ch: usize| labels.fans[ch].map_or(t!("Fan", "Fan"), |f| pick(f.0));
     let (on, off): (Vec<usize>, Vec<usize>) = app.hw.channels.iter().partition(|&&c| sample.rpm[c] > 0);
     let foot = b.h.min(40.0);
     let mut note = rect(b.x, b.bottom() - foot, b.w, foot);
@@ -149,8 +156,8 @@ fn fan_card(app: &mut App, ui: &mut Ui, r: Rect) {
         ui.c.propeller(row.x + 13.0, row.y + h / 2.0, 12.0, p.accent);
         row.left(38.0);
         let rpm = row.take_right(104.0);
-        ui.right(rect(rpm.x, rpm.y, 60.0, h), &sample.rpm[ch].to_string(), Font::Title, p.text);
-        ui.text(rect(rpm.x + 64.0, rpm.y, 40.0, h), t!("d/dk", "RPM"), Font::Small, p.dim);
+        ui.right(rect(rpm.x, rpm.y, 54.0, h), &sample.rpm[ch].to_string(), Font::Title, p.text);
+        ui.text(rect(rpm.x + 58.0, rpm.y, 46.0, h), t!("d/dk", "RPM"), Font::Small, p.dim);
         let mid = row.y + h / 2.0;
         // With many fans there is only room for one line each.
         if h < 38.0 {
@@ -181,26 +188,21 @@ fn profile_card(app: &mut App, ui: &mut Ui, r: Rect) {
     ui.card(r);
     let mut b = r.pad(18.0, 14.0);
     let mut head = b.top(34.0);
-    let open = app.profile_open();
-    let mut name = app.cfg.profile_name(app.cfg.profile);
-    if open {
-        name.push('*');
-    }
-    let active = (!open).then_some(app.cfg.profile);
     let list = head.take_right(156.0);
-    if let Some(n) = ui.dropdown_as(list, id("profile choose", 0), &name, &app.cfg.profile_names(), active) {
-        app.switch_profile(n);
+    if let Some(n) = ui.dropdown(list, id("profile choose", 0), &app.cfg.profile_names(), app.cfg.profile) {
+        app.use_profile(n);
     }
     ui.text(head, t!("Fan profili", "Fan profile"), Font::Title, p.text);
     let now = app.preset_now();
     ui.enabled = app.hw.boost.is_none();
     b.gap(8.0);
     let mut pick_one = None;
-    for row in 0..2 {
+    for row in [0..3, 3..Preset::ALL.len()] {
         let mut line = b.top(34.0);
         b.gap(8.0);
-        let w = (line.w - 8.0) / 2.0;
-        for i in [2 * row, 2 * row + 1] {
+        let n = row.len() as f32;
+        let w = (line.w - 8.0 * (n - 1.0)) / n;
+        for i in row {
             let cell = line.left(w);
             line.left(8.0);
             if ui.chip(cell, id("preset profile", i), preset_name(Preset::ALL[i]), now == Some(i)) {
@@ -305,9 +307,4 @@ fn volt_card(app: &App, ui: &mut Ui, r: Rect) {
         ui.text(rect(c.x, c.y, c.w - 44.0, h), pick(name), Font::Small, p.dim);
         ui.right(c, &decimal(v, if v < 10.0 { 2 } else { 1 }), Font::Strong, p.text);
     }
-}
-
-/// Turkish puts the percent sign in front.
-pub fn percent(v: u8) -> String {
-    if crate::lang::is_turkish() { format!("%{v}") } else { format!("{v}%") }
 }

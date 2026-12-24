@@ -4,7 +4,7 @@
 //! of other programs, so the interface never touches the hardware itself. Commands
 //! come through a channel, results are published in `State`.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::JoinHandle;
@@ -13,11 +13,14 @@ use std::time::{Duration, Instant};
 use crate::hw::board::{FANS, Labels, TEMPS};
 use crate::hw::curve::FanCfg;
 use crate::hw::fan::{Hardware, Sample};
-use crate::hw::rgb::{Controller, Light, Zone};
+use crate::hw::rgb::{Effect, Light, Zone};
 use crate::hw::{Hw, HwError};
+use crate::lights::{Engine, Job};
 
 /// History shown in the graphs, seconds.
 pub const HISTORY: usize = 120;
+/// The temperature of the processor in a [`Sample`]
+pub use crate::hw::curve::PROCESSOR;
 /// How long the Find button lasts. The chip changes speeds slowly (by up to 25 RPM a
 /// second), so it takes this long to hear a difference.
 pub const BOOST_SECS: u64 = 15;
@@ -29,15 +32,14 @@ pub enum Cmd {
     Once,
     /// Measure the memory modules too, while somebody looks at them
     Modules(bool),
-    Fan(usize, FanCfg),
-    /// Write registers back
-    Restore(usize, Vec<u8>),
-    /// Several headers at once, for a profile
+    /// New settings for some headers
     Fans(Vec<(usize, Change)>),
     Boost(usize),
     /// Give the fan at full speed its old setting before the time is over
     EndBoost,
     Lights(Vec<(Zone, Light)>),
+    /// The computer goes to sleep: only lights that need nobody
+    Rest,
     /// Apply saved settings and check for a while that they stay
     Apply(Box<Saved>),
     Quit,
@@ -68,9 +70,6 @@ pub enum Status {
 /// Result of the last command, shown as a short message.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Notice {
-    FanApplied,
-    FanRestored,
-    /// All headers of a profile
     FansApplied,
     FanFailed(HwError),
     LightFailed(HwError),
@@ -91,6 +90,8 @@ pub struct State {
     /// Registers from the start, read before anything was written
     pub originals: [Option<Vec<u8>>; FANS],
     pub sample: Option<Sample>,
+    /// How many samples there were so far
+    pub samples: u32,
     /// °C of the warmest memory module
     pub module_temp: Option<f32>,
     pub history: VecDeque<[Option<i16>; TEMPS]>,
@@ -110,7 +111,7 @@ pub struct Worker {
 impl Worker {
     /// If it is not a `gigabyte` board the hardware is never touched. `changed` is
     /// called after every change of the state.
-    pub fn start(gigabyte: bool, elevated: bool, changed: impl Fn() + Send + 'static) -> Worker {
+    pub fn start(gigabyte: bool, elevated: bool, changed: impl Fn() + Send + Sync + 'static) -> Worker {
         let (tx, rx) = channel();
         let state = Arc::new(Mutex::new(State::default()));
         let shared = state.clone();
@@ -123,7 +124,7 @@ impl Worker {
                     (_, false) => Err(HwError::AccessDenied),
                     _ => Hardware::open(),
                 };
-                let mut l = Loop::new(shared, Box::new(changed), Box::new(open));
+                let mut l = Loop::new(shared, Arc::new(changed), Box::new(open));
                 l.has_lights = gigabyte;
                 l.run(&rx);
             })
@@ -155,19 +156,25 @@ struct Boost {
     until: Instant,
 }
 
+/// Called after every change, by the thread for the lights too.
+type Changed = dyn Fn() + Send + Sync;
+
 struct Loop {
     state: Arc<Mutex<State>>,
-    changed: Box<dyn Fn()>,
+    changed: Arc<Changed>,
     open: Box<dyn Fn() -> Hw<Hardware>>,
     hw: Option<Hardware>,
-    lights: Option<Controller>,
+    /// Started with the first light
+    lights: Option<Engine>,
     has_lights: bool,
+    /// Zones whose colour follows the processor
+    warm: BTreeSet<u8>,
     poll: Option<Duration>,
     next_poll: Instant,
     modules: bool,
     next_modules: Instant,
     boost: Option<Boost>,
-    saved: Saved,
+    saved: [Option<FanCfg>; FANS],
     /// When the saved settings are checked again
     checks: Vec<Instant>,
     /// If the hardware was busy: when to try again, and how often
@@ -175,7 +182,7 @@ struct Loop {
 }
 
 impl Loop {
-    fn new(state: Arc<Mutex<State>>, changed: Box<dyn Fn()>, open: Box<dyn Fn() -> Hw<Hardware>>) -> Loop {
+    fn new(state: Arc<Mutex<State>>, changed: Arc<Changed>, open: Box<dyn Fn() -> Hw<Hardware>>) -> Loop {
         Loop {
             state,
             changed,
@@ -183,12 +190,13 @@ impl Loop {
             hw: None,
             lights: None,
             has_lights: true,
+            warm: BTreeSet::new(),
             poll: None,
             next_poll: Instant::now(),
             modules: false,
             next_modules: Instant::now(),
             boost: None,
-            saved: Saved::default(),
+            saved: [None; FANS],
             checks: Vec::new(),
             retry: None,
         }
@@ -276,29 +284,17 @@ impl Loop {
                 self.modules = on;
                 self.next_modules = Instant::now();
             }
-            Cmd::Fan(ch, cfg) => {
-                self.saved.fans[ch] = Some(cfg);
-                self.end_boost();
-                let r = self.write(|hw| hw.apply(ch, &cfg));
-                self.report(ch, r, Notice::FanApplied);
-            }
-            Cmd::Restore(ch, raw) => {
-                self.saved.fans[ch] = None;
-                self.end_boost();
-                let r = self.write(|hw| hw.restore(ch, &raw));
-                self.report(ch, r, Notice::FanRestored);
-            }
             Cmd::Fans(jobs) => {
                 self.end_boost();
                 for (ch, change) in jobs {
                     // One header that fails does not keep the others from changing.
                     let r = match change {
                         Change::Set(cfg) => {
-                            self.saved.fans[ch] = Some(cfg);
+                            self.saved[ch] = Some(cfg);
                             self.write(|hw| hw.apply(ch, &cfg))
                         }
                         Change::Restore(raw) => {
-                            self.saved.fans[ch] = None;
+                            self.saved[ch] = None;
                             self.write(|hw| hw.restore(ch, &raw))
                         }
                     };
@@ -308,18 +304,21 @@ impl Loop {
             Cmd::Boost(ch) => self.start_boost(ch),
             Cmd::EndBoost => self.end_boost(),
             Cmd::Lights(lights) => {
-                for (zone, light) in &lights {
-                    self.saved.lights.retain(|(z, _)| z.key() != zone.key());
-                    self.saved.lights.push((*zone, *light));
+                self.note_warm(&lights);
+                self.light(Job::Set(lights));
+            }
+            Cmd::Rest => {
+                if self.lights.is_some() {
+                    self.light(Job::Rest);
                 }
-                self.write_lights(&lights);
             }
             Cmd::Apply(saved) => {
-                self.saved = *saved;
+                self.saved = saved.fans;
                 self.enforce();
-                if !self.saved.lights.is_empty() {
-                    let lights = self.saved.lights.clone();
-                    self.write_lights(&lights);
+                if !saved.lights.is_empty() {
+                    self.warm.clear();
+                    self.note_warm(&saved.lights);
+                    self.light(Job::All(saved.lights));
                 }
                 // The service of GCC may write its own profile some seconds later.
                 let now = Instant::now();
@@ -366,12 +365,16 @@ impl Loop {
         }
         self.update(|s| {
             s.sample = Some(sample);
+            s.samples = s.samples.wrapping_add(1);
             s.module_temp = memory.unwrap_or(s.module_temp);
             if s.history.len() >= HISTORY {
                 s.history.pop_front();
             }
             s.history.push_back(sample.temps);
         });
+        if let Some(t) = sample.temps[PROCESSOR].filter(|_| !self.warm.is_empty()) {
+            self.light(Job::Warmth(f32::from(t)));
+        }
     }
 
     fn write(&self, f: impl FnOnce(&Hardware) -> Hw<()>) -> Hw<()> {
@@ -402,7 +405,7 @@ impl Loop {
             if boosted == Some(ch) {
                 continue;
             }
-            if let Some(want) = self.saved.fans[ch]
+            if let Some(want) = self.saved[ch]
                 && hw.config(ch).ok() != Some(want)
                 && let Err(e) = hw.apply(ch, &want)
             {
@@ -451,36 +454,39 @@ impl Loop {
         });
     }
 
-    fn write_lights(&mut self, lights: &[(Zone, Light)]) {
-        let mut r = Err(HwError::NoInterface);
-        // After sleep the controller may have connected anew; open it once more.
-        for _ in 0..2 {
-            if !self.has_lights {
-                break;
-            }
-            if self.lights.is_none() {
-                match Controller::open() {
-                    Ok(c) => self.lights = Some(c),
-                    Err(e) => {
-                        r = Err(e);
-                        break;
-                    }
-                }
-            }
-            r = self.lights.as_ref().unwrap().apply(lights);
-            if r.is_ok() {
-                break;
-            }
-            self.lights = None;
+    fn note_warm(&mut self, lights: &[(Zone, Light)]) {
+        for (zone, light) in lights {
+            if light.effect == Effect::Heat {
+                self.warm.insert(zone.key())
+            } else {
+                self.warm.remove(&zone.key())
+            };
         }
-        let name = self.lights.as_ref().map(Controller::name);
-        self.update(|s| {
-            s.lights = r.map_or_else(Status::Failed, |()| Status::Ready);
-            s.light_name = name.unwrap_or_default();
-            if let Err(e) = r {
-                s.notice = Some(Notice::LightFailed(e));
-            }
-        });
+    }
+
+    fn light(&mut self, job: Job) {
+        if !self.has_lights {
+            lights_done(&self.state, Err(HwError::NoInterface), String::new());
+            return (self.changed)();
+        }
+        let start = || {
+            let (state, changed) = (self.state.clone(), self.changed.clone());
+            Engine::start(move |r, name| {
+                lights_done(&state, r, name);
+                changed();
+            })
+        };
+        self.lights.get_or_insert_with(start).send(job);
+    }
+}
+
+/// What the thread for the lights says about its work.
+fn lights_done(state: &Mutex<State>, r: Hw<()>, name: String) {
+    let mut s = state.lock().unwrap_or_else(|e| e.into_inner());
+    s.lights = r.map_or_else(Status::Failed, |()| Status::Ready);
+    s.light_name = name;
+    if let Err(e) = r {
+        s.notice = Some(Notice::LightFailed(e));
     }
 }
 
@@ -500,7 +506,7 @@ mod tests {
             let changed = move || {
                 c.fetch_add(1, Ordering::Relaxed);
             };
-            Loop::new(shared, Box::new(changed), Box::new(|| Ok(Hardware::fake()))).run(&rx);
+            Loop::new(shared, Arc::new(changed), Box::new(|| Ok(Hardware::fake()))).run(&rx);
         });
         let w = Worker { tx, state, thread: Some(thread) };
         wait(&w, |s| s.status == Status::Ready);
@@ -515,6 +521,10 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         panic!("beklenen durum gelmedi");
+    }
+
+    fn set(ch: usize, cfg: FanCfg) -> Cmd {
+        Cmd::Fans(vec![(ch, Change::Set(cfg))])
     }
 
     fn quiet(source: u8) -> FanCfg {
@@ -536,11 +546,12 @@ mod tests {
         let (mut w, _) = start();
         let raw = w.state().originals[1].clone().unwrap();
         let before = w.state().fans[1];
-        w.send(Cmd::Fan(1, quiet(2)));
-        wait(&w, |s| s.notice == Some(Notice::FanApplied));
+        w.send(set(1, quiet(2)));
+        wait(&w, |s| s.notice == Some(Notice::FansApplied));
         assert_eq!(w.state().fans[1], Some(quiet(2)));
-        w.send(Cmd::Restore(1, raw));
-        wait(&w, |s| s.notice == Some(Notice::FanRestored));
+        w.state().notice = None;
+        w.send(Cmd::Fans(vec![(1, Change::Restore(raw))]));
+        wait(&w, |s| s.notice == Some(Notice::FansApplied));
         assert_eq!(w.state().fans[1], before);
         w.stop();
     }
@@ -550,8 +561,8 @@ mod tests {
         let (mut w, _) = start();
         let raw = w.state().originals[1].clone().unwrap();
         let before = w.state().fans[1];
-        w.send(Cmd::Fan(1, quiet(2)));
-        wait(&w, |s| s.notice == Some(Notice::FanApplied));
+        w.send(set(1, quiet(2)));
+        wait(&w, |s| s.notice == Some(Notice::FansApplied));
         w.state().notice = None;
         // Header 0 does not take its setting; the others change anyway.
         let bad = FanCfg { source: 99, ..quiet(2) };
@@ -571,8 +582,9 @@ mod tests {
         wait(&w, |s| s.boost.is_some());
         w.send(Cmd::EndBoost);
         wait(&w, |s| s.boost.is_none());
-        w.send(Cmd::Restore(8, w.state().originals[8].clone().unwrap()));
-        wait(&w, |s| s.notice == Some(Notice::FanRestored));
+        let raw = w.state().originals[8].clone().unwrap();
+        w.send(Cmd::Fans(vec![(8, Change::Restore(raw))]));
+        wait(&w, |s| s.notice == Some(Notice::FansApplied));
         assert_eq!(w.state().fans[8], before);
         w.stop();
     }
@@ -630,7 +642,7 @@ mod tests {
     fn without_elevation_it_reports_and_stays_alive() {
         let mut w = Worker::start(true, false, || {});
         wait(&w, |s| s.status == Status::Failed(HwError::AccessDenied));
-        w.send(Cmd::Fan(1, quiet(2)));
+        w.send(set(1, quiet(2)));
         wait(&w, |s| s.notice == Some(Notice::FanFailed(HwError::NoInterface)));
         w.stop();
     }
@@ -649,8 +661,8 @@ mod tests {
     fn a_failure_is_not_hidden_by_the_next_success() {
         let (mut w, _) = start();
         let bad = FanCfg { source: 99, ..quiet(2) };
-        w.send(Cmd::Fan(0, bad));
-        w.send(Cmd::Fan(1, quiet(2)));
+        w.send(set(0, bad));
+        w.send(set(1, quiet(2)));
         wait(&w, |s| s.fans[1] == Some(quiet(2)));
         assert_eq!(w.state().notice, Some(Notice::FanFailed(HwError::NoInterface)));
         w.stop();

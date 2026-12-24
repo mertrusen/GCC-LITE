@@ -4,16 +4,19 @@ use std::ffi::c_void;
 use std::ptr::{null, null_mut};
 use std::slice;
 
-use windows_sys::Win32::Foundation::HANDLE;
+use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, HANDLE};
 use windows_sys::Win32::NetworkManagement::WiFi::{
-    WLAN_BSS_LIST, WLAN_CONNECTION_ATTRIBUTES, WLAN_INTERFACE_INFO_LIST, dot11_BSS_type_any,
+    WLAN_BSS_ENTRY, WLAN_BSS_LIST, WLAN_CONNECTION_ATTRIBUTES, WLAN_CONNECTION_PARAMETERS, WLAN_INTERFACE_INFO_LIST,
+    WLAN_PROFILE_GET_PLAINTEXT_KEY, dot11_BSS_type_any, dot11_BSS_type_infrastructure, wlan_connection_mode_profile,
     wlan_interface_state_connected, wlan_intf_opcode_background_scan_enabled, wlan_intf_opcode_channel_number,
     wlan_intf_opcode_current_connection, wlan_intf_opcode_media_streaming_mode, wlan_intf_opcode_rssi,
 };
 use windows_sys::core::GUID;
 
+use super::channels::{Network, span};
+use super::guest::{Guest, Why};
 use crate::dll::wlanapi::*;
-use crate::win::from_wide;
+use crate::win::{from_wide, wide};
 
 pub struct Wlan {
     client: HANDLE,
@@ -132,6 +135,97 @@ impl Wlan {
                 _ => 0,
             },
         })
+    }
+
+    fn connection(&self) -> Option<(WlanMem, u32)> {
+        self.query(wlan_intf_opcode_current_connection)
+            .filter(|(_, size)| *size as usize >= size_of::<WLAN_CONNECTION_ATTRIBUTES>())
+    }
+
+    /// Name under which Windows keeps the present network. `None` without a connection
+    pub fn profile(&self) -> Option<String> {
+        let (mem, _) = self.connection()?;
+        let a = unsafe { &*mem.0.cast::<WLAN_CONNECTION_ATTRIBUTES>() };
+        let name = from_wide(&a.strProfileName);
+        (a.isState == wlan_interface_state_connected && !name.is_empty()).then_some(name)
+    }
+
+    pub fn disconnect(&self) -> bool {
+        unsafe { WlanDisconnect(self.client, &self.guid, null()) == 0 }
+    }
+
+    pub fn connect(&self, profile: &str) -> bool {
+        let name = wide(profile);
+        let how = WLAN_CONNECTION_PARAMETERS {
+            wlanConnectionMode: wlan_connection_mode_profile,
+            strProfile: name.as_ptr(),
+            pDot11Ssid: null_mut(),
+            pDesiredBssidList: null_mut(),
+            dot11BssType: dot11_BSS_type_infrastructure,
+            dwFlags: 0,
+        };
+        unsafe { WlanConnect(self.client, &self.guid, &how, null()) == 0 }
+    }
+
+    /// The present network for the phone of a guest
+    pub fn guest(&self) -> Result<Guest, Why> {
+        let profile = self.profile().ok_or(Why::NoNetwork)?;
+        let ssid = self.link().map(|l| l.ssid).filter(|s| !s.is_empty()).ok_or(Why::NoNetwork)?;
+        let name = wide(&profile);
+        let (mut xml, mut flags, mut access) = (null_mut(), WLAN_PROFILE_GET_PLAINTEXT_KEY, 0u32);
+        unsafe {
+            let e = WlanGetProfile(self.client, &self.guid, name.as_ptr(), null(), &mut xml, &mut flags, &mut access);
+            if e != 0 || xml.is_null() {
+                return Err(if e == ERROR_ACCESS_DENIED { Why::Locked } else { Why::NoNetwork });
+            }
+            let _mem = WlanMem(xml.cast());
+            let len = (0..64 * 1024).take_while(|&i| *xml.add(i) != 0).count();
+            Guest::from_profile(&ssid, &String::from_utf16_lossy(slice::from_raw_parts(xml, len)))
+        }
+    }
+
+    /// Asks the card to look for networks. That takes about four seconds.
+    pub fn scan(&self) {
+        unsafe { WlanScan(self.client, &self.guid, null(), null(), null()) };
+    }
+
+    /// Every access point it can receive. An error if Windows does not allow that.
+    pub fn networks(&self) -> Result<Vec<Network>, ()> {
+        // The connection is kept secret for the same reason, so there may be none.
+        let own = self
+            .query(wlan_intf_opcode_current_connection)
+            .filter(|(_, size)| *size as usize >= size_of::<WLAN_CONNECTION_ATTRIBUTES>());
+        let own = own
+            .map(|(m, _)| unsafe { (*m.0.cast::<WLAN_CONNECTION_ATTRIBUTES>()).wlanAssociationAttributes.dot11Bssid });
+        unsafe {
+            let mut list: *mut WLAN_BSS_LIST = null_mut();
+            let e = WlanGetNetworkBssList(self.client, &self.guid, null(), dot11_BSS_type_any, 0, null(), &mut list);
+            if e != 0 || list.is_null() {
+                return if e == ERROR_ACCESS_DENIED { Err(()) } else { Ok(Vec::new()) };
+            }
+            let _mem = WlanMem(list.cast());
+            let all = slice::from_raw_parts((*list).wlanBssEntries.as_ptr(), (*list).dwNumberOfItems as usize);
+            let one = |b: &WLAN_BSS_ENTRY| {
+                let mhz = b.ulChCenterFrequency / 1000;
+                let records = (&raw const *b).cast::<u8>().add(b.ulIeOffset as usize);
+                let (from, to) = span(mhz, slice::from_raw_parts(records, b.ulIeSize as usize));
+                let name = &b.dot11Ssid.ucSSID[..(b.dot11Ssid.uSSIDLength as usize).min(32)];
+                // Some routers hide their name behind zeros.
+                let name = if name.iter().all(|&c| c == 0) { &[] } else { name };
+                let mut n = Network {
+                    name: String::from_utf8_lossy(name).into_owned(),
+                    address: b.dot11Bssid,
+                    channel: 0,
+                    from,
+                    to,
+                    signal: b.lRssi,
+                    own: own == Some(b.dot11Bssid),
+                };
+                n.channel = n.band().channel(mhz);
+                n
+            };
+            Ok(all.iter().filter(|b| b.ulChCenterFrequency > 2_000_000).map(one).collect())
+        }
     }
 
     /// Frequency of the access point, MHz.

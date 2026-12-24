@@ -150,8 +150,8 @@ fn named(spots: impl Iterator<Item = Spot>) -> &'static [Zone] {
         *n += 1;
         let text = |s: String| -> &'static str { Box::leak(s.into_boxed_str()) };
         let name: Name = match (kind, count(kind)) {
-            (ZoneKind::Onboard, 1) => ("Kart ışığı", "Onboard light"),
-            (ZoneKind::Onboard, _) => (text(format!("Kart ışığı {n}")), text(format!("Onboard light {n}"))),
+            (ZoneKind::Onboard, 1) => ("Kart ışığı", "Board light"),
+            (ZoneKind::Onboard, _) => (text(format!("Kart ışığı {n}")), text(format!("Board light {n}"))),
             (ZoneKind::Strip12V, 1) => ("LED_C (12 V)", "LED_C (12 V)"),
             (ZoneKind::Strip12V, _) => (text(format!("RGB {n} (12 V)")), text(format!("RGB {n} (12 V)"))),
             (ZoneKind::Argb, _) => (text(format!("ARGB {n}")), text(format!("ARGB {n}"))),
@@ -174,14 +174,14 @@ mod tests {
     fn a_known_layout_is_exact() {
         let l = layout("X870 AORUS ELITE WIFI7 ICE", Some(0x0140_01DF), Some(Chip::It5711));
         assert!(l.exact && !l.missing);
-        assert_eq!(short(&l), "2:Onboard light, 4:LED_C (12 V), 5:ARGB 1, 6:ARGB 2, 7:ARGB 3");
+        assert_eq!(short(&l), "2:Board light, 4:LED_C (12 V), 5:ARGB 1, 6:ARGB 2, 7:ARGB 3");
     }
 
     #[test]
     fn the_newest_chipsets_store_the_layout_elsewhere() {
         let l = layout("Z990 AORUS MASTER", Some(6 << 16 | 4 << 11 | 3), Some(Chip::It5711));
         assert!(l.exact);
-        assert_eq!(short(&l), "5:ARGB 1, 6:ARGB 2, 7:ARGB 3, 8:ARGB 4, 9:Onboard light");
+        assert_eq!(short(&l), "5:ARGB 1, 6:ARGB 2, 7:ARGB 3, 8:ARGB 4, 9:Board light");
         // Layout 10 is written A.
         let l = layout("Z990 AORUS XTREME", Some(6 << 16 | 10 << 11), Some(Chip::It5711));
         assert_eq!(l.zones.iter().filter(|z| z.mcu == 1).map(Zone::key).collect::<Vec<_>>(), [21, 22, 24, 25, 26]);

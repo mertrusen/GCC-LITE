@@ -2,15 +2,21 @@
 #![windows_subsystem = "windows"]
 
 mod background;
+mod color;
 mod config;
+mod cpu;
 mod disk;
 mod dll;
+mod events;
 mod hw;
 mod install;
 mod instance;
 mod lang;
+mod lights;
 mod memory;
 mod net;
+mod qr;
+mod rivals;
 mod service;
 mod startup;
 mod system;
@@ -32,6 +38,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
     let has = |name: &str| args.iter().any(|a| a == name);
+    if let Some(bus) = args.iter().find_map(|a| a.strip_prefix(system::CARD_LIMIT)?.parse().ok()) {
+        std::process::exit(system::card_limit(bus) as i32);
+    }
     let cfg = Config::load();
     // Windows does not let anybody delete the folder a program runs in.
     let _ = std::env::set_current_dir(win::system_dir());
@@ -40,6 +49,9 @@ fn main() -> ExitCode {
 
     if has("--apply") {
         return if background::apply(cfg) { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    if has("--close-gcc") {
+        finish(rivals::close_gcc().map(drop));
     }
     // The setup window starts these two with administrator rights.
     if has("--install") {
@@ -68,6 +80,11 @@ fn main() -> ExitCode {
         }
         let Some(again) = instance::single() else { return ExitCode::SUCCESS };
         only = again;
+    }
+    // The fans need these rights. If they are not granted, the rest works without.
+    let ask = !hidden && cfg.ask_admin && !win::is_elevated() && hw::board::read().is_gigabyte();
+    if ask && win::run_elevated(&cfg.arguments("--takeover")) {
+        return ExitCode::SUCCESS;
     }
     ui::window::run(cfg, hidden);
     drop(only);

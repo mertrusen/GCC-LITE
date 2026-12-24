@@ -4,7 +4,7 @@
 //! can be edited by hand or be damaged, so every value is limited when it is read
 //! and lines that make no sense are skipped.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::{env, fs, io};
@@ -13,10 +13,13 @@ use crate::hw::board::FANS;
 use crate::hw::curve::{Curve, FanCfg, MAX_HYST, POINTS, Point, Role, STOP_MAX, STOP_MIN};
 use crate::hw::rgb::{Effect, KEYS, LEVEL_MAX, Light};
 use crate::lang::Lang;
+use crate::net::devices::{Mac, mac_from, mac_text};
+use crate::net::repair::Repair;
 use crate::t;
 
 const FILE: &str = "gcc-lite.ini";
 pub const PROFILES_MAX: usize = 10;
+pub const REPAIRS_MAX: usize = 20;
 /// Length of a profile's name in characters
 pub const NAME_MAX: usize = 24;
 
@@ -27,6 +30,30 @@ pub enum Theme {
     Dark,
     Light,
 }
+
+/// The icon next to the clock
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Tray {
+    #[default]
+    Logo,
+    /// The temperature of the processor as a number
+    Heat,
+    /// None. Starting the program again shows the window.
+    Hidden,
+}
+
+/// Which light zones share one light.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Together {
+    #[default]
+    All,
+    /// Those of [`Config::light_group`]
+    Group,
+    None,
+}
+
+/// How often the system page measures, ms
+pub const REFRESH: [u32; 4] = [500, 1000, 2000, 5000];
 
 /// What is saved for one fan header.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -52,12 +79,32 @@ pub struct Config {
     path: PathBuf,
     pub lang: Lang,
     pub theme: Theme,
-    /// Closing the window leaves the program in the tray
+    /// Closing the window leaves the program running
     pub close_to_tray: bool,
+    pub tray: Tray,
+    /// Ask for administrator rights at every start, not only when they are needed
+    pub ask_admin: bool,
+    /// One of [`REFRESH`]
+    pub refresh: u32,
+    /// The fans get the recommended setting as soon as they can be reached
+    pub stock: bool,
+    /// Goes on measuring for the graphs while the window is closed
+    pub history: bool,
     /// Look for updates once a day
     pub check_updates: bool,
     /// This program switched GCC's fan service off
     pub gcc_off: bool,
+    /// This program keeps GCC from starting with Windows
+    pub gcc_start_off: bool,
+    /// The sudden end of Windows that was read and put aside
+    pub crash_seen: u64,
+    /// Connect again when the WiFi is stuck, and when that was done
+    pub wifi_repair: bool,
+    pub repairs: Vec<Repair>,
+    /// Tell about new devices in the home network, and those that are known: the
+    /// router first
+    pub device_alert: bool,
+    pub devices: Vec<Mac>,
     /// Keep the WiFi in its low-latency mode
     pub wifi_game: bool,
     /// Look at the health of the drives once a day
@@ -81,6 +128,9 @@ pub struct Config {
     pub profile: usize,
     /// Lights by [`crate::hw::rgb::Zone::key`]
     pub lights: BTreeMap<u8, Light>,
+    pub light_sync: Together,
+    /// Keys of the zones that share one light
+    pub light_group: BTreeSet<u8>,
 }
 
 impl Config {
@@ -90,8 +140,19 @@ impl Config {
             lang: Lang::Auto,
             theme: Theme::Auto,
             close_to_tray: true,
+            tray: Tray::Logo,
+            ask_admin: true,
+            refresh: 1000,
+            stock: false,
+            history: false,
             check_updates: true,
             gcc_off: false,
+            gcc_start_off: false,
+            crash_seen: 0,
+            wifi_repair: false,
+            repairs: Vec::new(),
+            device_alert: false,
+            devices: Vec::new(),
             wifi_game: false,
             disk_watch: true,
             last_check: 0,
@@ -104,6 +165,8 @@ impl Config {
             profiles: vec![Profile::default()],
             profile: 0,
             lights: BTreeMap::new(),
+            light_sync: Together::All,
+            light_group: BTreeSet::new(),
         }
     }
 
@@ -165,6 +228,13 @@ impl Config {
             self.profiles.push(Profile { name, fans: self.fans_now() });
             self.profile = self.profiles.len() - 1;
         }
+    }
+
+    /// "New fan profile 1", with the first number that is free
+    pub fn new_name(&self) -> String {
+        let base = t!("Yeni fan profili", "New fan profile");
+        let names = self.profile_names();
+        (1..).map(|n| format!("{base} {n}")).find(|s| !names.contains(s)).unwrap_or_default()
     }
 
     /// The first profile keeps its name.
@@ -242,11 +312,7 @@ impl Config {
         let on = value == "1";
         match (section, key) {
             ("app", "lang") => {
-                self.lang = match value {
-                    "tr" => Lang::Turkish,
-                    "en" => Lang::English,
-                    _ => Lang::Auto,
-                }
+                self.lang = Lang::from_code(value);
             }
             ("app", "theme") => {
                 self.theme = match value {
@@ -256,9 +322,40 @@ impl Config {
                 }
             }
             ("app", "close_to_tray") => self.close_to_tray = on,
+            ("app", "tray") => {
+                self.tray = match value {
+                    "heat" => Tray::Heat,
+                    "hidden" => Tray::Hidden,
+                    _ => Tray::Logo,
+                }
+            }
+            ("app", "ask_admin") => self.ask_admin = on,
+            ("app", "history") => self.history = on,
+            ("app", "stock") => self.stock = on,
+            ("app", "refresh") => {
+                let ms = value.parse().unwrap_or(0);
+                self.refresh = if REFRESH.contains(&ms) { ms } else { 1000 };
+            }
+            ("app", "light_sync") => {
+                self.light_sync = match value {
+                    "group" => Together::Group,
+                    "none" => Together::None,
+                    _ => Together::All,
+                }
+            }
+            ("app", "light_group") => {
+                let keys = value.split(',').filter_map(|k| k.trim().parse().ok());
+                self.light_group = keys.filter(|&k| usize::from(k) < KEYS).collect();
+            }
             ("app", "check_updates") => self.check_updates = on,
             ("app", "gcc_off") => self.gcc_off = on,
+            ("app", "gcc_start_off") => self.gcc_start_off = on,
+            ("app", "crash_seen") => self.crash_seen = value.parse().unwrap_or(0),
             ("app", "wifi_game") => self.wifi_game = on,
+            ("app", "wifi_repair") => self.wifi_repair = on,
+            ("app", "repairs") => self.repairs = value.split(',').filter_map(Repair::from).take(REPAIRS_MAX).collect(),
+            ("app", "device_alert") => self.device_alert = on,
+            ("app", "devices") => self.devices = value.split(',').filter_map(mac_from).take(200).collect(),
             ("app", "disk_watch") => self.disk_watch = on,
             ("app", "disk_alert") => self.disk_alert = value.chars().take(200).collect(),
             ("app", "last_check") => self.last_check = value.parse().unwrap_or(0),
@@ -325,11 +422,6 @@ impl Config {
 
     pub fn text(&self) -> String {
         let mut s = String::from("; GCC LITE\r\n[app]\r\n");
-        let lang = match self.lang {
-            Lang::Auto => "auto",
-            Lang::Turkish => "tr",
-            Lang::English => "en",
-        };
         let theme = match self.theme {
             Theme::Auto => "auto",
             Theme::Dark => "dark",
@@ -339,12 +431,42 @@ impl Config {
             let clean: String = v.chars().filter(|c| !c.is_control()).collect();
             let _ = write!(s, "{k}={clean}\r\n");
         };
-        line(&mut s, "lang", lang);
+        line(&mut s, "lang", self.lang.code());
         line(&mut s, "theme", theme);
         line(&mut s, "close_to_tray", flag(self.close_to_tray));
+        let tray = match self.tray {
+            Tray::Logo => "logo",
+            Tray::Heat => "heat",
+            Tray::Hidden => "hidden",
+        };
+        line(&mut s, "tray", tray);
+        line(&mut s, "ask_admin", flag(self.ask_admin));
+        line(&mut s, "refresh", &self.refresh.to_string());
+        line(&mut s, "history", flag(self.history));
+        if self.stock {
+            line(&mut s, "stock", "1");
+        }
+        let sync = match self.light_sync {
+            Together::All => "all",
+            Together::Group => "group",
+            Together::None => "none",
+        };
+        line(&mut s, "light_sync", sync);
+        let group: Vec<String> = self.light_group.iter().map(u8::to_string).collect();
+        line(&mut s, "light_group", &group.join(","));
         line(&mut s, "check_updates", flag(self.check_updates));
         line(&mut s, "gcc_off", flag(self.gcc_off));
+        line(&mut s, "gcc_start_off", flag(self.gcc_start_off));
+        line(&mut s, "crash_seen", &self.crash_seen.to_string());
         line(&mut s, "wifi_game", flag(self.wifi_game));
+        line(&mut s, "wifi_repair", flag(self.wifi_repair));
+        if !self.repairs.is_empty() {
+            line(&mut s, "repairs", &self.repairs.iter().map(Repair::text).collect::<Vec<_>>().join(","));
+        }
+        line(&mut s, "device_alert", flag(self.device_alert));
+        if !self.devices.is_empty() {
+            line(&mut s, "devices", &self.devices.iter().map(mac_text).collect::<Vec<_>>().join(","));
+        }
         line(&mut s, "disk_watch", flag(self.disk_watch));
         line(&mut s, "last_check", &self.last_check.to_string());
         line(&mut s, "notified", &self.notified);
@@ -487,10 +609,15 @@ mod tests {
         c.lang = Lang::English;
         c.theme = Theme::Light;
         c.close_to_tray = false;
+        (c.tray, c.ask_admin, c.refresh, c.history, c.stock) = (Tray::Heat, false, 5000, true, true);
+        (c.light_sync, c.light_group) = (Together::Group, BTreeSet::from([5, 6]));
         c.last_check = 1_798_000_000;
         c.notified = "BIOS F13".into();
         c.tray_hint = true;
         c.bios = "F13e".into();
+        (c.wifi_repair, c.device_alert, c.gcc_start_off, c.crash_seen) = (true, true, true, 134_000_000);
+        c.repairs = vec![Repair { at: 134_000_000, back: Some(6) }, Repair { at: 135_000_000, back: None }];
+        c.devices = vec![[4, 0, 0, 0, 0, 1], [0xDE, 1, 2, 3, 4, 5]];
         let curve = Curve::preset(Preset::Silent, Role::Case);
         c.fans[1].cfg = Some(FanCfg { source: 2, hyst: 4, curve, stop: Some(45) });
         c.fans[2].cfg = Some(FanCfg { source: 0, hyst: 3, curve, stop: None });
@@ -557,7 +684,7 @@ mod tests {
             "\u{feff}[fan.1]\ncurve=2 99 90:10 20:200 5:0 6:0 7:0 8:0 9:1\n\
              [fan.2]\ncurve=2 3 20:50\n[fan.3]\ncurve=2 3 a:b\n[fan.99]\ncurve=1\n[fan.x]\npump=1\n\
              [fan.4]\noriginal=0g\n[light.2]\neffect=uçan\ncolor=zzzzzz\nbrightness=250\nspeed=-4\n\
-             [light.77]\neffect=off\nsaçma satır\n[app\nlang=??\n=\n",
+             [light.77]\neffect=off\nsaçma satır\n[app\nlang=??\n=\nrefresh=1\ntray=\nlight_group=5,x,300,77,\n",
         );
         let f = c.fans[1].cfg.unwrap();
         assert_eq!(f.hyst, MAX_HYST);
@@ -568,7 +695,8 @@ mod tests {
         assert_eq!(c.lights.len(), 1);
         let l = c.lights[&2];
         assert_eq!((l.effect, l.brightness, l.speed), (Effect::Static, LEVEL_MAX, 5));
-        assert_eq!(c.lang, Lang::Auto);
+        assert_eq!((c.lang, c.refresh, c.tray), (Lang::Auto, 1000, Tray::Logo));
+        assert_eq!(c.light_group, BTreeSet::from([5]));
         c.parse("[app]\nprofile=9\n[profile.2]\nfan.1=2 99 90:10 20:200 5:0 6:0 7:0 8:0 9:1\nfan.77=1\n[profile.99]\nname=x");
         assert_eq!((c.profiles.len(), c.profile), (3, 2));
         assert!(c.profiles[2].fans[1].unwrap().curve.is_sane(0));

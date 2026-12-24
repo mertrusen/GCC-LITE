@@ -89,6 +89,24 @@ pub fn run_now() -> io::Result<()> {
     run(&["/run", "/tn", NAME]).map(drop)
 }
 
+/// The task that starts GIGABYTE Control Center with Windows: switches it off, or on
+/// again. `true` if there was something to switch. Needs administrator rights.
+pub fn gcc(on: bool) -> io::Result<bool> {
+    const TASK: &str = "GCC";
+    // Without that program there is no such task, and another one stays untouched.
+    let Ok(xml) = run(&["/query", "/tn", TASK, "/xml"]) else { return Ok(false) };
+    if !xml.to_lowercase().contains("gigabyte") || enabled(&xml) == on {
+        return Ok(false);
+    }
+    run(&["/change", "/tn", TASK, if on { "/enable" } else { "/disable" }]).map(|_| true)
+}
+
+/// A trigger can be switched off by itself; what counts is the setting of the task.
+fn enabled(xml: &str) -> bool {
+    let settings = xml.split_once("<Settings>").map_or("", |(_, rest)| rest);
+    !settings.contains("<Enabled>false</Enabled>")
+}
+
 fn run(args: &[&str]) -> io::Result<String> {
     let exe = win::system_dir().join("schtasks.exe");
     let out = Command::new(exe).args(args).creation_flags(NO_WINDOW).output()?;
@@ -156,6 +174,14 @@ fn unescape(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_task_that_is_switched_off() {
+        let xml = "<Task><Triggers><LogonTrigger><Enabled>false</Enabled></LogonTrigger></Triggers>\
+            <Settings><Hidden>true</Hidden></Settings></Task>";
+        assert!(enabled(xml));
+        assert!(!enabled(&xml.replace("<Hidden>", "<Enabled>false</Enabled><Hidden>")));
+    }
 
     #[test]
     fn xml_holds_the_protected_path_and_mode() {

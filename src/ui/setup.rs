@@ -55,8 +55,8 @@ struct Setup {
     start: Start,
     tray: bool,
     desktop: bool,
-    /// GCC's fan service is running: switch it off?
-    gcc: Option<bool>,
+    /// Nobody has set the fans with this program yet: give them the recommended setting?
+    stock: Option<bool>,
     /// The service was switched off by this program, removing brings it back
     gcc_back: bool,
     delete_settings: bool,
@@ -83,7 +83,7 @@ impl Setup {
             start,
             tray: have.is_none() || start != Start::Off,
             desktop: have.is_some() && install::has_desktop_link(),
-            gcc: (gcc == Service::Running).then_some(true),
+            stock: (have.is_none() && cfg.fans.iter().all(|f| f.cfg.is_none())).then_some(true),
             gcc_back: cfg.gcc_off && gcc == Service::Disabled,
             have,
             delete_settings: false,
@@ -106,12 +106,12 @@ impl Setup {
             (true, Start::Apply) => Start::Apply,
             (true, _) => Start::Tray,
         };
-        let o = Options { start, desktop: self.desktop, gcc_off: self.gcc == Some(true) };
+        let o = Options { start, desktop: self.desktop, stock: self.stock == Some(true) };
         format!("--install {}", o.arguments())
     }
 
     fn rows(&self) -> usize {
-        if self.remove { 1 } else { 2 + usize::from(self.gcc.is_some()) }
+        if self.remove { 1 } else { 2 + usize::from(self.stock.is_some()) }
     }
 
     /// Height of the inside of the window.
@@ -202,13 +202,13 @@ impl Setup {
             let name = t!("Masaüstüne kısayol koy", "Put a shortcut on the desktop");
             let about = t!("Başlat menüsüne her durumda eklenir.", "The Start menu gets one in any case.");
             row(ui, &mut b, name, about, &mut self.desktop);
-            if let Some(off) = &mut self.gcc {
-                let name = t!("GCC'nin fan hizmetini kapat", "Switch off GCC's fan service");
+            if let Some(stock) = &mut self.stock {
+                let name = t!("Önerilen fan ayarını kullan", "Use the recommended fan setting");
                 let about = t!(
-                    "Yoksa iki program da fanlara yazar. Ayarlar'dan geri açılır.",
-                    "Otherwise both programs write to the fans. Settings can undo it."
+                    "Boşta sessiz, ısındıkça hızlı. Sonradan değiştirebilirsin.",
+                    "Quiet when idle, faster when warm. You can change it later."
                 );
-                row(ui, &mut b, name, about, off);
+                row(ui, &mut b, name, about, stock);
             }
         }
         ui.enabled = true;
@@ -477,7 +477,7 @@ mod tests {
 
     fn sample(remove: bool) -> Setup {
         let mut s = Setup::new(&Config::new(PathBuf::from("x.ini")), remove);
-        (s.have, s.start, s.tray, s.desktop, s.gcc, s.gcc_back) = (None, Start::Off, true, false, Some(true), true);
+        (s.have, s.start, s.tray, s.desktop, s.stock, s.gcc_back) = (None, Start::Off, true, false, Some(true), true);
         s
     }
 
@@ -488,8 +488,8 @@ mod tests {
     #[test]
     fn the_choice_reaches_the_other_process() {
         let mut s = sample(false);
-        assert_eq!(s.arguments(), "--install --start=tray --gcc-off");
-        (s.tray, s.desktop, s.gcc) = (false, true, None);
+        assert_eq!(s.arguments(), "--install --start=tray --stock-fans");
+        (s.tray, s.desktop, s.stock) = (false, true, None);
         assert_eq!(s.arguments(), "--install --start=off --desktop");
         (s.tray, s.start) = (true, Start::Apply);
         assert_eq!(s.arguments(), "--install --start=apply --desktop", "the way it starts is kept");
@@ -540,7 +540,8 @@ mod tests {
     #[ignore = "writes pictures"]
     fn pictures() {
         let dir = PathBuf::from(std::env::var("GCC_LITE_SHOTS").expect("GCC_LITE_SHOTS"));
-        for (lang, l) in [(Lang::Turkish, "tr"), (Lang::English, "en")] {
+        for lang in Lang::ALL {
+            let l = lang.code();
             lang::set(lang);
             let shot = |name: &str, remove: bool, prepare: &dyn Fn(&mut Setup)| {
                 let mut s = sample(remove);
@@ -551,7 +552,7 @@ mod tests {
             };
             shot("setup-new", false, &|s| s.palette = &theme::DARK);
             shot("setup-update", false, &|s| {
-                (s.palette, s.have, s.gcc) = (&theme::LIGHT, Some("0.1.0".into()), None);
+                (s.palette, s.have, s.stock) = (&theme::LIGHT, Some("0.1.0".into()), None);
             });
             shot("setup-failed", false, &|s| {
                 s.palette = &theme::DARK;

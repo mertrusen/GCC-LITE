@@ -29,12 +29,7 @@ impl Date {
 
 impl fmt::Display for Date {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        if lang::is_turkish() {
-            write!(f, "{:02}.{:02}.{}", self.day, self.month, self.year)
-        } else {
-            write!(f, "{} {} {}", self.day, MONTHS[self.month as usize - 1], self.year)
-        }
+        f.write_str(&lang::date(self.year, self.month, self.day))
     }
 }
 

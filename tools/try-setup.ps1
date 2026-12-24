@@ -156,7 +156,7 @@ Confirm-That 'it is the installed one' ((Get-Copies).Count -eq 1 -and (Get-Copie
 Confirm-Installed '--tray'
 
 Write-Host 'Open every page'
-$pages = 'home', 'system', 'fans', 'lighting', 'drives', 'memory', 'wifi', 'updates', 'settings'
+$pages = 'home', 'system', 'fans', 'lighting', 'network', 'updates', 'checkup', 'settings'
 for ($i = 0; $i -lt $pages.Count; $i++) {
     Send-Click $main 100 (104 + 44 * $i)
     Start-Sleep -Milliseconds 2500

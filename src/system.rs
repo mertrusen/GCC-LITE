@@ -1,29 +1,36 @@
 //! How busy the parts of the computer are: processor, graphics card, memory, a
 //! drive and the network. Nothing here needs administrator rights or a driver.
 
+use std::ffi::{CStr, c_void};
+use std::os::windows::process::CommandExt;
+use std::process::Command;
 use std::ptr::null_mut;
+use std::sync::Mutex;
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
 use windows_sys::Wdk::Graphics::Direct3D::{
-    D3DKMT_ADAPTER_PERFDATA, D3DKMT_ADAPTERINFO, D3DKMT_ADAPTERREGISTRYINFO, D3DKMT_CLOSEADAPTER, D3DKMT_ENUMADAPTERS2,
-    D3DKMT_NODE_PERFDATA, D3DKMT_QUERYADAPTERINFO, D3DKMT_QUERYSTATISTICS, D3DKMT_QUERYSTATISTICS_ADAPTER,
-    D3DKMT_QUERYSTATISTICS_NODE, D3DKMT_QUERYSTATISTICS_SEGMENT, D3DKMT_SEGMENTSIZEINFO, D3DKMTCloseAdapter,
-    D3DKMTEnumAdapters2, D3DKMTQueryAdapterInfo, D3DKMTQueryStatistics, KMTQAITYPE_ADAPTERPERFDATA,
-    KMTQAITYPE_ADAPTERREGISTRYINFO, KMTQAITYPE_ADAPTERTYPE, KMTQAITYPE_GETSEGMENTSIZE, KMTQAITYPE_NODEPERFDATA,
-    KMTQUERYADAPTERINFOTYPE,
+    D3DKMT_ADAPTER_PERFDATA, D3DKMT_ADAPTERADDRESS, D3DKMT_ADAPTERINFO, D3DKMT_ADAPTERREGISTRYINFO,
+    D3DKMT_CLOSEADAPTER, D3DKMT_ENUMADAPTERS2, D3DKMT_NODE_PERFDATA, D3DKMT_QUERYADAPTERINFO, D3DKMT_QUERYSTATISTICS,
+    D3DKMT_QUERYSTATISTICS_ADAPTER, D3DKMT_QUERYSTATISTICS_NODE, D3DKMT_QUERYSTATISTICS_SEGMENT,
+    D3DKMT_SEGMENTSIZEINFO, D3DKMTCloseAdapter, D3DKMTEnumAdapters2, D3DKMTQueryAdapterInfo, D3DKMTQueryStatistics,
+    KMTQAITYPE_ADAPTERADDRESS, KMTQAITYPE_ADAPTERPERFDATA, KMTQAITYPE_ADAPTERREGISTRYINFO, KMTQAITYPE_ADAPTERTYPE,
+    KMTQAITYPE_GETSEGMENTSIZE, KMTQAITYPE_NODEPERFDATA, KMTQUERYADAPTERINFOTYPE,
 };
 use windows_sys::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessorPerformanceInformation};
 use windows_sys::Win32::Foundation::{HANDLE, LUID};
 use windows_sys::Win32::NetworkManagement::IpHelper::{MIB_IF_ROW2, MIB_IF_TABLE2};
+use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
 use windows_sys::Win32::System::Performance::{
     PerfAddCounters, PerfCloseQueryHandle, PerfOpenQueryHandle, PerfQueryCounterData,
 };
+use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+use windows_sys::core::w;
 
 use crate::disk::{Counter, Work};
 use crate::dll::iphlpapi;
 use crate::memory::{self, Usage};
-use crate::win::from_wide;
+use crate::win::{self, from_wide};
 
 /// What one measurement found. Shares are percents, traffic is bytes per second.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,6 +42,8 @@ pub struct Load {
     pub cores: Vec<f32>,
     /// MHz, of the cores that are at work
     pub clock: Option<f32>,
+    /// What the processor draws, W
+    pub watts: Option<f32>,
     pub memory: Usage,
     /// How many graphics cards there are, and what the chosen one does
     pub cards: usize,
@@ -58,6 +67,7 @@ pub struct Graphics {
     pub clock: Option<f32>,
     /// Share of the highest power the card allows itself
     pub power: Option<f32>,
+    pub watts: Option<f32>,
     pub rpm: Option<u32>,
 }
 
@@ -83,6 +93,7 @@ struct Meter {
     choice: Choice,
     cpu: Vec<[i64; 3]>,
     clock: Option<Clock>,
+    energy: Option<Energy>,
     cards: Vec<Gpu>,
     drive: Option<Drive>,
     net: Option<(u64, u64)>,
@@ -99,11 +110,20 @@ struct Drive {
 impl Meter {
     fn open(choice: Choice) -> Meter {
         let (cpu, net) = (processor_times(), network_bytes());
-        let mut m =
-            Meter { choice, cpu, clock: Clock::open(), cards: Gpu::all(), drive: None, net, at: Instant::now() };
+        let mut m = Meter {
+            choice,
+            cpu,
+            clock: Clock::open(),
+            energy: Energy::open(),
+            cards: Gpu::all(),
+            drive: None,
+            net,
+            at: Instant::now(),
+        };
         m.choose(choice);
         // The clock is a mean since the last reading too.
         m.clock.as_mut().and_then(Clock::read);
+        m.energy.as_mut().and_then(Energy::read);
         m
     }
 
@@ -123,7 +143,8 @@ impl Meter {
         let seconds = self.at.elapsed().as_secs_f64().max(1e-3);
         self.at = Instant::now();
         let clock = self.clock.as_mut().and_then(Clock::read);
-        let mut load = Load { choice: self.choice, clock, memory: memory::usage(), ..Load::default() };
+        let watts = self.energy.as_mut().and_then(Energy::read);
+        let mut load = Load { choice: self.choice, clock, watts, memory: memory::usage(), ..Load::default() };
 
         let now = processor_times();
         (load.cpu, load.cores) = processor_load(&self.cpu, &now);
@@ -160,28 +181,37 @@ impl Meter {
     }
 }
 
-/// Measures once a second on a thread of its own, until it is dropped.
-pub struct Watch(Sender<Choice>);
+/// What to measure, and how often in ms
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Order {
+    pub choice: Choice,
+    pub every: u32,
+}
+
+/// Measures again and again on a thread of its own, until it is dropped.
+pub struct Watch(Sender<Order>);
 
 impl Watch {
     /// The first values come soon, so that nobody looks at an empty page.
     const FIRST: Duration = Duration::from_millis(250);
-    const EVERY: Duration = Duration::from_millis(1000);
 
-    pub fn start(choice: Choice, each: impl Fn(Load) + Send + 'static) -> Option<Watch> {
-        let (tx, rx) = channel();
+    pub fn start(mut order: Order, each: impl Fn(Load) + Send + 'static) -> Option<Watch> {
+        let (tx, rx) = channel::<Order>();
         let run = move || {
-            let mut meter = Meter::open(choice);
+            let mut meter = Meter::open(order.choice);
             let mut wait = Watch::FIRST;
             loop {
                 match rx.recv_timeout(wait) {
-                    Ok(choice) => {
-                        meter.choose(choice);
+                    Ok(new) => {
+                        if order.choice != new.choice {
+                            meter.choose(new.choice);
+                        }
+                        order = new;
                         wait = Watch::FIRST;
                     }
                     Err(RecvTimeoutError::Timeout) => {
                         each(meter.read());
-                        wait = Watch::EVERY;
+                        wait = Duration::from_millis(u64::from(order.every));
                     }
                     Err(RecvTimeoutError::Disconnected) => break,
                 }
@@ -191,8 +221,8 @@ impl Watch {
         Some(Watch(tx))
     }
 
-    pub fn choose(&self, choice: Choice) {
-        let _ = self.0.send(choice);
+    pub fn change(&self, order: Order) {
+        let _ = self.0.send(order);
     }
 }
 
@@ -241,31 +271,22 @@ fn processor_load(before: &[[i64; 3]], now: &[[i64; 3]]) -> (Option<f32>, Vec<f3
     ((time_all > 0.0).then(|| share(busy_all, time_all)), cores)
 }
 
-/// Clock of the processor, from the counters the kernel keeps for the
-/// performance monitor. Asked directly: its library takes a quarter of a second
-/// and five megabytes for the same number.
-struct Clock {
-    query: HANDLE,
-    before: Option<[Option<u64>; 5]>,
-}
+/// Counters the kernel keeps for the performance monitor. Asked directly: its
+/// library takes a quarter of a second and five megabytes for the same numbers.
+struct Counters<const N: usize>(HANDLE);
 
-/// The counter set "Processor Information"
-const PROCESSOR_SET: [u8; 16] =
-    [0x1A, 0x72, 0xFC, 0xB4, 0x78, 0x03, 0x6F, 0x47, 0x89, 0xBA, 0xA5, 0xA7, 0x9F, 0x81, 0x0B, 0x36];
-/// Nominal clock; share of it in use with its base; clock in use with its base
-const COUNTERS: [u32; 5] = [17, 24, 25, 33, 34];
-
-impl Clock {
-    fn open() -> Option<Clock> {
+impl<const N: usize> Counters<N> {
+    fn open(set: [u8; 16], ids: [u32; N], instance: &str) -> Option<Self> {
         let mut query = null_mut();
         if unsafe { PerfOpenQueryHandle(std::ptr::null(), &mut query) } != 0 {
             return None;
         }
-        let clock = Clock { query, before: None };
-        let instance: Vec<u8> = "_Total\0\0".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        let counters = Counters(query);
+        let mut instance: Vec<u8> = instance.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect();
+        instance.resize(instance.len().next_multiple_of(8), 0);
         let mut ask = Vec::<u8>::new();
-        for id in COUNTERS {
-            ask.extend(PROCESSOR_SET);
+        for id in ids {
+            ask.extend(set);
             // Status, length, counter, any instance number, index, reserved
             for v in [0, 40 + instance.len() as u32, id, u32::MAX, 0, 0] {
                 ask.extend(v.to_le_bytes());
@@ -273,32 +294,30 @@ impl Clock {
             ask.extend(&instance);
         }
         let ok = unsafe { PerfAddCounters(query, ask.as_mut_ptr().cast(), ask.len() as u32) } == 0;
-        ok.then_some(clock)
+        ok.then_some(counters)
     }
 
-    fn read(&mut self) -> Option<f32> {
+    fn read(&self) -> Option<[Option<u64>; N]> {
         // Aligned like the header it starts with
         let mut b = [0u64; 128];
         let mut n = 0;
         let size = size_of_val(&b) as u32;
-        if unsafe { PerfQueryCounterData(self.query, b.as_mut_ptr().cast(), size, &mut n) } != 0 {
+        if unsafe { PerfQueryCounterData(self.0, b.as_mut_ptr().cast(), size, &mut n) } != 0 {
             return None;
         }
         let bytes: Vec<u8> = b.iter().flat_map(|v| v.to_le_bytes()).take(n as usize).collect();
-        let now = counters(&bytes);
-        let before = self.before.replace(now)?;
-        clock_between(&before, &now)
+        Some(counters(&bytes))
     }
 }
 
-impl Drop for Clock {
+impl<const N: usize> Drop for Counters<N> {
     fn drop(&mut self) {
-        unsafe { PerfCloseQueryHandle(self.query) };
+        unsafe { PerfCloseQueryHandle(self.0) };
     }
 }
 
 /// `PERF_DATA_HEADER`, then a header and a value for each counter.
-fn counters(b: &[u8]) -> [Option<u64>; 5] {
+fn counters<const N: usize>(b: &[u8]) -> [Option<u64>; N] {
     let long = |at: usize| Some(u32::from_le_bytes(b.get(at..at + 4)?.try_into().ok()?));
     let mut at = 48;
     std::array::from_fn(|_| {
@@ -309,6 +328,61 @@ fn counters(b: &[u8]) -> [Option<u64>; 5] {
         v.get_mut(..len)?.copy_from_slice(b.get(data..data + len)?);
         (status == 0 && len > 0).then_some(u64::from_le_bytes(v))
     })
+}
+
+/// Clock of the processor
+struct Clock {
+    counters: Counters<5>,
+    before: Option<[Option<u64>; 5]>,
+}
+
+impl Clock {
+    /// The counter set "Processor Information"
+    const SET: [u8; 16] =
+        [0x1A, 0x72, 0xFC, 0xB4, 0x78, 0x03, 0x6F, 0x47, 0x89, 0xBA, 0xA5, 0xA7, 0x9F, 0x81, 0x0B, 0x36];
+    /// Nominal clock; share of it in use with its base; clock in use with its base
+    const IDS: [u32; 5] = [17, 24, 25, 33, 34];
+
+    fn open() -> Option<Clock> {
+        Some(Clock { counters: Counters::open(Clock::SET, Clock::IDS, "_Total")?, before: None })
+    }
+
+    fn read(&mut self) -> Option<f32> {
+        let now = self.counters.read()?;
+        let before = self.before.replace(now)?;
+        clock_between(&before, &now)
+    }
+}
+
+/// Energy the processor has used, as it counts it itself. Windows 11 passes that on.
+struct Energy {
+    counters: Counters<2>,
+    before: Option<[Option<u64>; 2]>,
+}
+
+impl Energy {
+    /// The counter set "Energy Meter"
+    const SET: [u8; 16] =
+        [0x0D, 0xF2, 0xEB, 0x06, 0xFB, 0x17, 0x38, 0x43, 0xA0, 0x8D, 0x7A, 0x99, 0xF1, 0x7C, 0xA6, 0x78];
+    /// Time in ms and energy in 10⁻¹² Wh
+    const IDS: [u32; 2] = [1, 2];
+
+    fn open() -> Option<Energy> {
+        Some(Energy { counters: Counters::open(Energy::SET, Energy::IDS, "RAPL_Package0_PKG")?, before: None })
+    }
+
+    fn read(&mut self) -> Option<f32> {
+        let now = self.counters.read()?;
+        let before = self.before.replace(now)?;
+        watts_between(&before, &now)
+    }
+}
+
+fn watts_between(a: &[Option<u64>; 2], b: &[Option<u64>; 2]) -> Option<f32> {
+    let ms = b[0]?.checked_sub(a[0]?).filter(|&ms| ms > 0)?;
+    let used = b[1]?.checked_sub(a[1]?)?;
+    let watts = used as f64 * 3.6e-6 / ms as f64;
+    (0.1..2000.0).contains(&watts).then_some(watts as f32)
 }
 
 fn clock_between(a: &[Option<u64>; 5], b: &[Option<u64>; 5]) -> Option<f32> {
@@ -333,6 +407,9 @@ struct Gpu {
     /// Working time of every engine until then, 100 ns
     ran: Vec<i64>,
     at: Instant,
+    /// The highest power it allows itself, W
+    limit: Option<u32>,
+    turn: u32,
 }
 
 impl Drop for Gpu {
@@ -366,6 +443,8 @@ impl Gpu {
                 segments: 0,
                 ran: Vec::new(),
                 at: Instant::now(),
+                limit: None,
+                turn: 0,
             })
             .collect();
         all.retain_mut(|g| g.describe().is_some());
@@ -442,9 +521,16 @@ impl Gpu {
         let busiest = self.ran.iter().zip(&before).map(|(b, a)| (b - a).max(0)).max();
         let data: Option<D3DKMT_ADAPTER_PERFDATA> = self.info(KMTQAITYPE_ADAPTERPERFDATA);
         let node: Option<D3DKMT_NODE_PERFDATA> = self.info(KMTQAITYPE_NODEPERFDATA);
+        // Not at the start: the first values should come soon.
+        self.turn = self.turn.saturating_add(1);
+        if self.turn == 2 && self.name.starts_with("NVIDIA") {
+            let address: Option<D3DKMT_ADAPTERADDRESS> = self.info(KMTQAITYPE_ADAPTERADDRESS);
+            self.limit = address.and_then(|a| ask_limit(a.BusNumber));
+        }
         // Drivers leave what they do not know at zero.
         let tenth = |v: u32| (v > 0).then_some(v as f32 / 10.0);
         let (own, shared) = self.used();
+        let power = data.and_then(|d| tenth(d.Power));
         Graphics {
             name: self.name.clone(),
             busy: busiest.map(|b| share(b as f64, time)),
@@ -452,9 +538,72 @@ impl Gpu {
             memory: (own.min(self.total), self.total),
             shared,
             clock: node.map(|n| n.Frequency as f32 / 1e6).filter(|&f| f > 0.0),
-            power: data.and_then(|d| tenth(d.Power)),
+            power,
+            watts: power.zip(self.limit).map(|(share, limit)| share * limit as f32 / 100.0),
             rpm: data.map(|d| d.FanRPM).filter(|&r| r > 0),
         }
+    }
+}
+
+/// Limits that were already asked for, by the place of the card
+static LIMITS: Mutex<Vec<(u32, Option<u32>)>> = Mutex::new(Vec::new());
+
+/// Windows only tells how much of the highest power a card draws. The library that
+/// knows the watts keeps 22 MB even after it is closed, so a second copy of the
+/// program asks it once and ends.
+fn ask_limit(bus: u32) -> Option<u32> {
+    let mut known = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(l) = known.iter().find(|l| l.0 == bus) {
+        return l.1;
+    }
+    let ask = || {
+        let mut child = Command::new(win::exe_path())
+            .arg(format!("{CARD_LIMIT}{bus}"))
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .ok()?;
+        for _ in 0..60 {
+            std::thread::sleep(Duration::from_millis(50));
+            if let Some(end) = child.try_wait().ok()? {
+                return end.code().and_then(|w| u32::try_from(w).ok()).filter(|w| (10..2000).contains(w));
+            }
+        }
+        let _ = child.kill();
+        None
+    };
+    // The tests are another program.
+    let limit = if cfg!(test) { None } else { ask() };
+    known.push((bus, limit));
+    limit
+}
+
+/// Argument of that second copy, followed by the bus the card is on
+pub const CARD_LIMIT: &str = "--card-limit=";
+
+/// The highest power of an NVIDIA card in W, 0 if it cannot be told.
+pub fn card_limit(bus: u32) -> u32 {
+    type Init = unsafe extern "C" fn() -> i32;
+    type Find = unsafe extern "C" fn(*const u8, *mut *mut c_void) -> i32;
+    type Limit = unsafe extern "C" fn(*mut c_void, *mut u32) -> i32;
+    let place = format!("00000000:{bus:02X}:00.0\0");
+    let (mut card, mut milliwatts) = (null_mut(), 0);
+    unsafe {
+        let library = LoadLibraryExW(w!("nvml.dll"), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if library.is_null() {
+            return 0;
+        }
+        let get = |name: &'static CStr| GetProcAddress(library, name.as_ptr().cast());
+        let all = (
+            get(c"nvmlInit_v2"),
+            get(c"nvmlDeviceGetHandleByPciBusId_v2"),
+            get(c"nvmlDeviceGetPowerManagementDefaultLimit"),
+        );
+        let (Some(init), Some(find), Some(limit)) = all else { return 0 };
+        let init = std::mem::transmute::<unsafe extern "system" fn() -> isize, Init>(init);
+        let find = std::mem::transmute::<unsafe extern "system" fn() -> isize, Find>(find);
+        let limit = std::mem::transmute::<unsafe extern "system" fn() -> isize, Limit>(limit);
+        let ok = init() == 0 && find(place.as_ptr(), &mut card) == 0 && limit(card, &mut milliwatts) == 0;
+        if ok { milliwatts / 1000 } else { 0 }
     }
 }
 
@@ -535,6 +684,16 @@ mod tests {
     }
 
     #[test]
+    fn watts_from_counters() {
+        let a = [Some(676_067), Some(6_070_854_487_500)];
+        let b = [Some(677_073), Some(6_078_071_529_166)];
+        assert_eq!(watts_between(&a, &b).map(|w| (w * 10.0).round()), Some(258.0));
+        assert_eq!(watts_between(&b, &a), None, "started over");
+        assert_eq!(watts_between(&a, &a), None);
+        assert_eq!(watts_between(&[None; 2], &b), None);
+    }
+
+    #[test]
     fn drive_traffic() {
         let a = Work { read: 1000, written: 0, idle: 0, time: 10 };
         let b = Work { read: 3000, written: 500, idle: 75, time: 110 };
@@ -564,9 +723,9 @@ mod tests {
     #[test]
     fn watching_ends_with_the_watch() {
         let (tx, rx) = channel();
-        let w = Watch::start(Choice::default(), move |l| drop(tx.send(l))).unwrap();
+        let w = Watch::start(Order { choice: Choice::default(), every: 1000 }, move |l| drop(tx.send(l))).unwrap();
         assert!(rx.recv_timeout(Duration::from_secs(20)).is_ok());
-        w.choose(Choice { card: 1, ..Choice::default() });
+        w.change(Order { choice: Choice { card: 1, ..Choice::default() }, every: 500 });
         drop(w);
         // The thread drops its sender when it ends.
         while let Ok(_late) = rx.recv_timeout(Duration::from_secs(20)) {}

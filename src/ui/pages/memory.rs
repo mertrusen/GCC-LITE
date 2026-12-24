@@ -5,9 +5,8 @@ use std::collections::VecDeque;
 use super::super::App;
 use super::super::gfx::{Font, Rect, rect};
 use super::super::kit::{Ui, icon};
-use super::header;
-use super::home::percent;
-use crate::lang::{decimal, size};
+use super::header_inside;
+use crate::lang::{decimal, fill, percent, size};
 use crate::memory::{self, Hint, Program, Slot, Usage};
 use crate::t;
 
@@ -70,11 +69,13 @@ pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
     let mut sub = v.short();
     match channels {
         0 => {}
-        1 => sub.push_str(t!("  ·  tek kanal", "  ·  single channel")),
-        2 => sub.push_str(t!("  ·  çift kanal", "  ·  dual channel")),
-        n => sub.push_str(&format!("  ·  {n} {}", t!("kanal", "channels"))),
+        1 => sub = format!("{sub}  ·  {}", t!("tek kanal", "single channel")),
+        2 => sub = format!("{sub}  ·  {}", t!("çift kanal", "dual channel")),
+        n => sub = format!("{sub}  ·  {}", fill(t!("{0} kanal", "{0} channels"), &[&n])),
     }
-    let mut r = header(ui, r, t!("Bellek", "Memory"), &sub);
+    let mut r = header_inside(app, ui, r, t!("Bellek", "Memory"), &sub);
+    let v = &app.memory;
+    let slots = v.slots.as_deref().unwrap_or_default();
     if !slots.is_empty() {
         // Up to four in a row, on workstation boards two rows.
         let columns = slots.len().min(4);
@@ -94,34 +95,24 @@ pub fn draw(app: &mut App, ui: &mut Ui, r: Rect) {
         let text = match hint {
             Hint::OneChannel(mate) => {
                 let place = mate.and_then(|i| slots.get(i)).map_or(String::new(), |s| s.name.clone());
-                let first = t!(
-                    "Bellek tek kanalda çalışıyor, bu yüzden bant genişliğinin yarısı boşta.",
-                    "The memory runs in one channel, so half of its bandwidth is unused."
-                );
+                let first = t!("Bellek tek kanalda çalışıyor.", "The memory runs in one channel.");
                 if place.is_empty() {
-                    let more = t!(
-                        "Modülleri iki kanala paylaştırmak oyunlarda fark ettirir.",
-                        "Spreading the modules over both channels helps in games."
-                    );
+                    let more = t!("Modülleri iki kanala paylaştır.", "Spread the modules over both channels.");
                     format!("{first} {more}")
-                } else if crate::lang::is_turkish() {
-                    format!("{first} {place} yuvasına aynı modülden bir tane daha takmak oyunlarda fark ettirir.")
                 } else {
-                    format!("{first} A second module of the same kind in slot {place} helps in games.")
+                    let more = t!(
+                        "{0} yuvasına aynısından bir tane daha tak.",
+                        "Add a second module of the same kind in slot {0}."
+                    );
+                    format!("{first} {}", fill(more, &[&place]))
                 }
             }
             Hint::Slow(rated, now) => {
-                if crate::lang::is_turkish() {
-                    format!(
-                        "Modüller {rated} MT/s için üretilmiş ama {now} MT/s hızında çalışıyor. \
-                         BIOS'ta XMP ya da EXPO profilini açmak hızlandırabilir."
-                    )
-                } else {
-                    format!(
-                        "The modules are made for {rated} MT/s but run at {now} MT/s. \
-                         Turning on the XMP or EXPO profile in the BIOS may speed them up."
-                    )
-                }
+                let text = t!(
+                    "{0} MT/s'lik modüller {1} MT/s'de çalışıyor. BIOS'ta XMP ya da EXPO'yu aç.",
+                    "The modules are made for {0} MT/s but run at {1} MT/s. Turn on XMP or EXPO in the BIOS."
+                );
+                fill(text, &[&rated, &now])
             }
         };
         let line = r.top(ui.note_height(r.w, &text, 0.0));
@@ -175,7 +166,7 @@ fn usage(app: &App, ui: &mut Ui, r: Rect) {
     let v = &app.memory;
     let now = v.history.back().copied().unwrap_or(0.0);
     let mut b = r.pad(20.0, 14.0);
-    ui.text(b.top(26.0), t!("Kullanım", "In use"), Font::Title, p.text);
+    ui.text(b.top(26.0), t!("Dolu", "In use"), Font::Title, p.text);
     let mut line = b.top(44.0);
     let value = percent((now * 100.0).round() as u8);
     let w = ui.c.measure(&value, Font::Huge) + 14.0;

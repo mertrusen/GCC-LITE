@@ -247,9 +247,26 @@ pub fn dark_mode() -> bool {
     reg_u32(Root::User, key, "AppsUseLightTheme") == Some(0)
 }
 
+/// Is the taskbar dark? It is unless somebody chose the light one.
+pub fn dark_taskbar() -> bool {
+    let key = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    reg_u32(Root::User, key, "SystemUsesLightTheme") != Some(1)
+}
+
 /// Time since Windows was started, ms.
 pub fn tick() -> u64 {
     unsafe { windows_sys::Win32::System::SystemInformation::GetTickCount64() }
+}
+
+/// Time of day at a moment given in ms since the start of Windows: `14:32:07`
+pub fn clock_at(at: u64) -> String {
+    let mut t = unsafe { std::mem::zeroed() };
+    unsafe { windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut t) };
+    let now = 3600 * u64::from(t.wHour) + 60 * u64::from(t.wMinute) + u64::from(t.wSecond);
+    // Pictures of the pages must not change with the time they are made.
+    let (now, tick) = if cfg!(test) { (20 * 3600, 60_000) } else { (now, tick()) };
+    let s = (now + 86_400 * 2 - (tick.saturating_sub(at) / 1000) % 86_400) % 86_400;
+    format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
 pub fn exe_path() -> PathBuf {

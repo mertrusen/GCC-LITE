@@ -61,7 +61,10 @@ pub fn apply(mut cfg: Config) -> bool {
         let _ = cfg.save();
     }
     let zones = board.zones(state.light_id).zones;
-    worker.send(Cmd::Apply(Box::new(saved(&cfg, state.labels, zones))));
+    let mut saved = saved(&cfg, state.labels, zones);
+    // Nothing stays behind that could go on with a wave.
+    saved.lights.iter_mut().for_each(|(_, l)| *l = l.at_rest());
+    worker.send(Cmd::Apply(Box::new(saved)));
     win::trim_memory();
     // The worker checks the settings again after 15 and 60 seconds.
     std::thread::sleep(Duration::from_secs(65));

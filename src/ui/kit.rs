@@ -42,10 +42,15 @@ pub mod icon {
     pub const RAM: &str = "\u{EEA0}";
     pub const SCREEN: &str = "\u{E7F4}";
     pub const NEXT: &str = "\u{E76C}";
-    pub const SAVE: &str = "\u{E74E}";
+    pub const BACK: &str = "\u{E76B}";
+    /// A shield with a tick would be nicer, but Windows 10 has only this one.
+    pub const HEALTH: &str = "\u{E9D5}";
     pub const ADD: &str = "\u{E710}";
     pub const EDIT: &str = "\u{E70F}";
     pub const DELETE: &str = "\u{E74D}";
+    pub const PHONE: &str = "\u{E8EA}";
+    pub const DEVICE: &str = "\u{E772}";
+    pub const QR: &str = "\u{ED14}";
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -63,6 +68,8 @@ pub enum Key {
     End,
     Back,
     Delete,
+    /// Ctrl+Z
+    Undo,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -441,10 +448,17 @@ impl<'a> Ui<'a> {
     pub fn segment(&mut self, r: Rect, name: &str, labels: &[&str], selected: Option<usize>) -> Option<usize> {
         let p = self.p;
         self.c.round(r, RADIUS, p.raised);
-        let w = r.w / labels.len() as f32;
+        // All the same width, unless a long word needs more than its share.
+        let even = r.w / labels.len() as f32;
+        let need: Vec<f32> = labels.iter().map(|l| self.c.measure(l, Font::Strong) + 16.0).collect();
+        let spare = (r.w - need.iter().sum::<f32>()) / labels.len() as f32;
+        let uneven = spare >= 0.0 && need.iter().any(|&n| n > even);
+        let mut x = r.x;
         let mut out = None;
         for (i, label) in labels.iter().enumerate() {
-            let cell = rect(r.x + w * i as f32, r.y, w, r.h).inset(3.0);
+            let w = if uneven { need[i] + spare } else { even };
+            let cell = rect(x, r.y, w, r.h).inset(3.0);
+            x += w;
             let s = self.sense(id(name, i), cell);
             let on = selected == Some(i);
             if on {

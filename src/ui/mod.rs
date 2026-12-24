@@ -15,7 +15,6 @@ use crate::config::{Config, Theme};
 use crate::hw::HwError;
 use crate::hw::board::{self, Board};
 use crate::hw::zones::Layout;
-use crate::service::Service;
 use crate::startup::{Installed, Start};
 use crate::t;
 use crate::win;
@@ -25,31 +24,48 @@ use gfx::{Canvas, Font, Rect, rect};
 use kit::{Input, Memory, Ui, icon, id};
 use theme::Palette;
 
-pub use pages::{disks, fans, lights, memory, system, updates, wifi};
+pub use pages::{check, disks, fans, lights, memory, processor, system, updates, wifi};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Home,
     System,
+    Processor,
     Fans,
     Lights,
     Disks,
     Memory,
     Wifi,
     Updates,
+    Check,
     Settings,
 }
 
 impl Page {
-    pub const ALL: [Page; 9] = [
+    /// The menu on the left
+    const MENU: [(Page, &str); 8] = [
+        (Page::Home, icon::HOME),
+        (Page::System, icon::PULSE),
+        (Page::Fans, ""),
+        (Page::Lights, icon::LIGHT),
+        (Page::Wifi, icon::WIFI),
+        (Page::Updates, icon::SYNC),
+        (Page::Check, icon::HEALTH),
+        (Page::Settings, icon::GEAR),
+    ];
+
+    #[cfg(test)]
+    pub const ALL: [Page; 11] = [
         Page::Home,
         Page::System,
+        Page::Processor,
         Page::Fans,
         Page::Lights,
         Page::Disks,
         Page::Memory,
         Page::Wifi,
         Page::Updates,
+        Page::Check,
         Page::Settings,
     ];
 
@@ -57,16 +73,21 @@ impl Page {
         match self {
             Page::Home => t!("Ana sayfa", "Home"),
             Page::System => t!("Sistem", "System"),
+            Page::Processor => t!("İşlemci", "Processor"),
             Page::Fans => t!("Fanlar", "Fans"),
             Page::Lights => t!("Işıklar", "Lighting"),
             Page::Disks => t!("Diskler", "Drives"),
             Page::Memory => t!("Bellek", "Memory"),
-            Page::Wifi => "WiFi",
+            Page::Wifi => t!("Ağ", "Network"),
             Page::Updates => t!("Güncellemeler", "Updates"),
+            Page::Check => t!("Sorunlar", "Checkup"),
             Page::Settings => t!("Ayarlar", "Settings"),
         }
     }
 }
+
+/// Time between two measurements while the window is closed, ms
+pub const BACKGROUND: u32 = 5000;
 
 /// Jobs the pages ask for. The window does them after drawing.
 pub enum Action {
@@ -78,16 +99,23 @@ pub enum Action {
     Elevate,
     OpenUrl(String),
     OpenFolder,
-    /// Switch the fan service of GCC on or off
-    GccService(bool),
     /// Open a part of Windows
     Open(String),
     CheckUpdates,
+    /// Close GIGABYTE Control Center and keep it from starting with Windows
+    CloseGcc,
+    /// Apply changed fan settings when no more keys are pressed
+    Settle,
+    /// Leave the WiFi network and join it again
+    Reconnect,
+    SpeedTest,
     /// The gaming mode of the WiFi was switched
     GameMode,
     SetStart(Start),
     /// Open the window that installs the program
     Setup,
+    /// Another icon next to the clock, or none
+    Tray,
     /// Language or theme changed
     Restyle,
 }
@@ -104,9 +132,6 @@ pub struct App {
     pub cpu: String,
     pub layout: Layout,
     pub elevated: bool,
-    /// State of the fan service of GCC
-    pub gcc: Service,
-    pub gcc_busy: bool,
     pub windows_dark: bool,
     pub page: Page,
     pub hw: State,
@@ -114,15 +139,21 @@ pub struct App {
     pub lights: lights::View,
     pub disks: disks::View,
     pub memory: memory::View,
+    pub processor: processor::View,
     pub system: system::View,
     pub wifi: wifi::View,
     pub updates: updates::View,
+    pub check: check::View,
+    /// [`Action::Reconnect`] is at work
+    pub reconnecting: bool,
     /// How the program starts with Windows; `None` until that was read
     pub start: Option<Installed>,
     pub toast: Option<Toast>,
     pub actions: Vec<Action>,
     /// Time of the frame, ms
     pub now: u64,
+    /// The window can be seen
+    pub shown: bool,
     pub canvas: Option<Canvas>,
     mem: Memory,
 }
@@ -143,8 +174,6 @@ impl App {
             layout,
             board,
             elevated: win::is_elevated(),
-            gcc: Service::Missing,
-            gcc_busy: false,
             windows_dark: win::dark_mode(),
             page: Page::Home,
             hw: State::default(),
@@ -152,13 +181,17 @@ impl App {
             lights,
             disks: Default::default(),
             memory: Default::default(),
+            processor: Default::default(),
             system: Default::default(),
             wifi: Default::default(),
             updates: Default::default(),
+            check: Default::default(),
+            reconnecting: false,
             start: None,
             toast: None,
             actions: Vec::new(),
             now: win::tick(),
+            shown: true,
             canvas: None,
             mem: Memory::default(),
         }
@@ -197,19 +230,8 @@ impl App {
     /// Turns results of the worker into messages.
     pub fn announce(&mut self, n: Notice) {
         match n {
-            Notice::FanApplied => self.say(
-                t!("Uygulandı. Fan yeni hızına yavaş yavaş geçer.", "Applied. The fan eases into its new speed."),
-                false,
-            ),
-            Notice::FanRestored => {
-                self.say(t!("Fan ilk ayarına döndü.", "Fan restored to its original settings."), false)
-            }
-            // What was done was said already; this only covers the rest.
-            Notice::FansApplied if self.toast.as_ref().is_some_and(|t| t.until > self.now) => {}
-            Notice::FansApplied => self.say(
-                t!("Uygulandı. Fanlar yeni hızına yavaş yavaş geçer.", "Applied. The fans ease into their new speed."),
-                false,
-            ),
+            // The page shows what the fans do.
+            Notice::FansApplied => {}
             Notice::FanFailed(e) => self.say(hw_error(e), true),
             Notice::LightFailed(HwError::NoInterface) => {
                 self.say(t!("Işık denetleyicisi bulunamadı.", "No lighting controller found."), true)
@@ -220,7 +242,26 @@ impl App {
 
     /// Moving the mouse draws again only if that changes something.
     pub fn needs_frame_for_move(&self, x: f32, y: f32) -> bool {
-        self.mem.active != 0 || self.mem.over(x, y) != self.mem.hot
+        self.mem.active != 0 || self.mem.over(x, y) != self.mem.hot || self.graph_at(x, y) != self.live_graph()
+    }
+
+    fn graph_at(&self, x: f32, y: f32) -> Option<usize> {
+        self.system.graph_at(x, y).filter(|_| self.page == Page::System && !self.mem.has_popup())
+    }
+
+    fn live_graph(&self) -> Option<usize> {
+        self.system.live.filter(|_| self.page == Page::System)
+    }
+
+    /// Where the value under the mouse is shown, if it is over a graph
+    pub fn follows_mouse(&self, x: f32, y: f32) -> Option<Rect> {
+        let n = self.graph_at(x, y).filter(|_| self.toast.is_none())?;
+        (self.live_graph() == Some(n)).then(|| self.system.graph_area(n))
+    }
+
+    /// Time between two measurements of the system, ms
+    pub fn pace(&self) -> u32 {
+        if self.shown { self.cfg.refresh } else { BACKGROUND }
     }
 
     /// Handles one event and draws the page.
@@ -264,12 +305,14 @@ impl App {
         match self.page {
             Page::Home => pages::home::draw(self, ui, r),
             Page::System => pages::system::draw(self, ui, r),
+            Page::Processor => pages::processor::draw(self, ui, r),
             Page::Fans => pages::fans::draw(self, ui, r),
             Page::Lights => pages::lights::draw(self, ui, r),
             Page::Disks => pages::disks::draw(self, ui, r),
             Page::Memory => pages::memory::draw(self, ui, r),
             Page::Wifi => pages::wifi::draw(self, ui, r),
             Page::Updates => pages::updates::draw(self, ui, r),
+            Page::Check => pages::check::draw(self, ui, r),
             Page::Settings => pages::settings::draw(self, ui, r),
         }
         self.draw_toast(ui, rect(SIDE, 0.0, w - SIDE, h));
@@ -280,12 +323,15 @@ impl App {
         ui.c.fill(r, p.side);
         ui.c.logo(36.0, 42.0, 18.0, p.text);
         ui.text(rect(66.0, 24.0, 140.0, 36.0), NAME, Font::Heading, p.text);
-        let icons =
-            [icon::HOME, icon::PULSE, "", icon::LIGHT, icon::DRIVE, icon::CHIP, icon::WIFI, icon::SYNC, icon::GEAR];
-        for (i, page) in Page::ALL.into_iter().enumerate() {
+        let news = self.updates.newer();
+        let problems = self.problems();
+        // These open from the System page and lead back to it.
+        let inside = matches!(self.page, Page::Processor | Page::Disks | Page::Memory);
+        let here = if inside { Page::System } else { self.page };
+        for (i, (page, mark)) in Page::MENU.into_iter().enumerate() {
             let cell = rect(12.0, 84.0 + 44.0 * i as f32, r.w - 24.0, 40.0);
             let s = ui.sense(id("page", i), cell);
-            let on = self.page == page;
+            let on = here == page;
             if on || s.over {
                 ui.c.round(cell, 8.0, if on { p.soft } else { gfx::lerp(p.side, p.hover, 0.6) });
             }
@@ -297,18 +343,23 @@ impl App {
             if page == Page::Fans {
                 ui.c.propeller(cell.x + 26.0, cell.y + 20.0, 9.0, ink);
             } else {
-                ui.center(rect(cell.x + 14.0, cell.y, 24.0, cell.h), icons[i], Font::Icon, ink);
+                ui.center(rect(cell.x + 14.0, cell.y, 24.0, cell.h), mark, Font::Icon, ink);
             }
             let label = rect(cell.x + 50.0, cell.y, cell.w - 56.0, cell.h);
             ui.text(label, page.title(), Font::Strong, if on { p.accent } else { p.text });
-            let news = self.updates.newer();
-            if page == Page::Updates && news > 0 {
+            let count = match page {
+                Page::Updates => news,
+                Page::Check => problems,
+                _ => 0,
+            };
+            if count > 0 {
                 let b = rect(cell.right() - 32.0, cell.y + 10.0, 20.0, 20.0);
-                ui.c.round(b, 10.0, p.fill);
-                ui.center(b, &news.to_string(), Font::Small, p.on_fill);
+                let (fill, ink) = if page == Page::Check { (p.warn, p.bg) } else { (p.fill, p.on_fill) };
+                ui.c.round(b, 10.0, fill);
+                ui.center(b, &count.to_string(), Font::Small, ink);
             }
             if s.clicked {
-                self.page = page;
+                self.go(page);
             }
         }
         let foot = rect(20.0, r.bottom() - 58.0, r.w - 32.0, 20.0);
