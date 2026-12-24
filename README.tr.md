@@ -204,7 +204,39 @@ Hız aşırtma ve bellek modüllerinin ışıkları yoktur.
 
 ## Hangi kartlarda çalışır
 
-**Şimdiye dek gerçek donanımda yalnızca X870 AORUS ELITE WIFI7 ICE üzerinde denendi.** Öteki kartlar benzetimle sınandı. Kendi kartında denersen lütfen [nasıl çalıştığını yaz](https://github.com/mertrusen/GCC-LITE/issues/new?template=board.yml).
+Kartının adının başına bak. `B650` yazıyorsa B650M ve B650I, `B850` yazıyorsa B850M de dahildir.
+
+| | Seri | Fanlar | Işıklar | Güncellemeler |
+| --- | --- | :---: | :---: | :---: |
+| **AMD AM5** | X870E, X870, B850, B840 | ✅ | ✅ | ✅ |
+|  | X670E, X670, B650E, B650, A620 | ✅ | ✅ | ✅ |
+| **AMD AM4** | X570S, X570, B550, A520 | ⚠️ | ✅ | ⚠️ |
+|  | X470, B450, X370, B350, A320 | ⚠️ | ⚠️ | ⚠️ |
+| **Intel LGA1851** | Z890, B860, W880 | ✅ | ✅ | ✅ |
+|  | H810, Q870 | ✅ | ⚠️ | ✅ |
+| **Intel LGA1700** | Z790, B760 | ✅ | ✅ | ✅ |
+|  | Z690, B660 | ✅ | ✅ | ⚠️ |
+|  | H610 | ⚠️ | ⚠️ | ⚠️ |
+| **Intel LGA1200** | Z590, H570, B560, Z490, H470, B460 | ⚠️ | ✅ | ⚠️ |
+|  | H510, H410 | ⚠️ | ⚠️ | ⚠️ |
+| **Intel LGA1151** | Z390, B365 | ⚠️ | ✅ | ⚠️ |
+|  | Z370, H370, B360, H310 | ⚠️ | ⚠️ | ⚠️ |
+| **İş istasyonu** | TRX50, WRX90, W790, X299 | ⚠️ | ✅ | ⚠️ |
+| **Daha eski** | Z270, H270, Z170 | ❌ | ❌ | ⚠️ |
+
+✅ çalışması beklenir · ⚠️ modele ya da BIOS sürümüne bağlı · ❌ çalışmaz
+
+**Şimdiye dek gerçek donanımda denenen kart: X870 AORUS ELITE WIFI7 ICE.** Tablonun geri kalanı, serilerin çipleri ve BIOS'u hakkında bilinenlere dayanır. Kendi kartında denersen lütfen [nasıl çalıştığını yaz](https://github.com/mertrusen/GCC-LITE/issues/new?template=board.yml).
+
+- Sistem, Diskler, Bellek ve Ağ sayfaları 64 bit Windows kurulu her bilgisayarda çalışır.
+- Fan sütununda ⚠️ varsa önce en yeni BIOS'u kur: bazı AM4 kartlarına gereken arayüz sonradan, güncellemeyle geldi.
+- Bazı B760, B860, Z890, H610, H810 ve Q870 kartları ışıklarının bir kısmını fan çipiyle yönetir. GCC LITE bu ışıkları ayarlayamaz.
+- Program tanımadığı kartlarda fan, sıcaklık ve ışık adlarını tahmin eder ve bunu ekranda belirtir. Başka markaların donanımına hiç dokunulmaz.
+
+<details>
+<summary><b>Gereken çipler</b></summary>
+
+<br>
 
 | Sayfa | Gereken |
 | --- | --- |
@@ -213,9 +245,9 @@ Hız aşırtma ve bellek modüllerinin ışıkları yoktur.
 | Güncellemeler | GIGABYTE'ın güncelleme listesinde bulunan bir kart |
 | Sistem, Diskler, Bellek, Ağ | 64 bit Windows kurulu herhangi bir bilgisayar |
 
-BIOS'unda arayüzün bulunduğu bilinen kartların listesi [İngilizce sayfada](README.md#supported-boards).
+BIOS'una tek tek bakılan kartların listesi [İngilizce sayfada](README.md#supported-boards).
 
-Program tanımadığı kartlarda fan, sıcaklık ve ışık adlarını tahmin eder ve bunu ekranda belirtir. Işıkları fan çipine bağlı kartlar (örneğin H610M S2H) Işıklar sayfasında desteklenmez. Başka markaların donanımına hiç dokunulmaz.
+</details>
 
 ## İndirme
 

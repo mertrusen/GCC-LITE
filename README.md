@@ -217,7 +217,39 @@ Overclocking and the lights on memory modules are not included.
 
 ## Supported boards
 
-**So far it has only been tested on one real board, the X870 AORUS ELITE WIFI7 ICE.** All others have been tested with simulated hardware. If you try it on yours, please [tell how it went](https://github.com/mertrusen/GCC-LITE/issues/new?template=board.yml).
+Look for the start of your board's name. `B650` also means B650M and B650I, `B850` also B850M, and so on.
+
+| | Series | Fans | Lighting | Updates |
+| --- | --- | :---: | :---: | :---: |
+| **AMD AM5** | X870E, X870, B850, B840 | ✅ | ✅ | ✅ |
+|  | X670E, X670, B650E, B650, A620 | ✅ | ✅ | ✅ |
+| **AMD AM4** | X570S, X570, B550, A520 | ⚠️ | ✅ | ⚠️ |
+|  | X470, B450, X370, B350, A320 | ⚠️ | ⚠️ | ⚠️ |
+| **Intel LGA1851** | Z890, B860, W880 | ✅ | ✅ | ✅ |
+|  | H810, Q870 | ✅ | ⚠️ | ✅ |
+| **Intel LGA1700** | Z790, B760 | ✅ | ✅ | ✅ |
+|  | Z690, B660 | ✅ | ✅ | ⚠️ |
+|  | H610 | ⚠️ | ⚠️ | ⚠️ |
+| **Intel LGA1200** | Z590, H570, B560, Z490, H470, B460 | ⚠️ | ✅ | ⚠️ |
+|  | H510, H410 | ⚠️ | ⚠️ | ⚠️ |
+| **Intel LGA1151** | Z390, B365 | ⚠️ | ✅ | ⚠️ |
+|  | Z370, H370, B360, H310 | ⚠️ | ⚠️ | ⚠️ |
+| **Workstation** | TRX50, WRX90, W790, X299 | ⚠️ | ✅ | ⚠️ |
+| **Older** | Z270, H270, Z170 | ❌ | ❌ | ⚠️ |
+
+✅ expected to work · ⚠️ depends on the model or its BIOS version · ❌ does not work
+
+**Tested on a real board so far: X870 AORUS ELITE WIFI7 ICE.** The rest of the table comes from what is known about the chips and the BIOS of each series. If you try it on yours, please [tell how it went](https://github.com/mertrusen/GCC-LITE/issues/new?template=board.yml).
+
+- The pages System, Drives, Memory and Network work on any PC with 64-bit Windows.
+- With ⚠️ for fans, install the newest BIOS first: some AM4 boards only got the needed interface with an update.
+- Some B760, B860, Z890, H610, H810 and Q870 boards drive part of their lights with the fan chip. GCC LITE cannot set those lights.
+- On a board it does not know, the names of fans, temperatures and lights are guesses, and the program says so. The hardware of other brands is never touched.
+
+<details>
+<summary><b>Chips, and boards whose BIOS has been looked at</b></summary>
+
+<br>
 
 | Page | What it needs |
 | --- | --- |
@@ -225,11 +257,6 @@ Overclocking and the lights on memory modules are not included.
 | Lighting | An ITE light controller connected over USB (`048D:5711`, `5702`, `5701`, `8297` or `8950`) |
 | Updates | A board in GIGABYTE's update list |
 | System, Drives, Memory, Network | Any PC with 64-bit Windows |
-
-<details>
-<summary><b>Does the BIOS of my board have the interface?</b></summary>
-
-<br>
 
 These boards were looked up in a [public collection of ACPI tables](https://github.com/linuxhw/ACPI). This only shows what their BIOS offers; GCC LITE has not been tried on them.
 
@@ -241,8 +268,6 @@ These boards were looked up in a [public collection of ACPI tables](https://gith
 | Missing | H270-HD3, Z270N-WIFI, Z170X-Gaming 5 |
 
 </details>
-
-On a board it does not know, the names of fans, temperatures and lights are guesses, and the program says so. Boards whose lights are driven by the fan chip, for example the H610M S2H, are not supported on the Lighting page. The hardware of other brands is never touched.
 
 ## Download
 
