@@ -3921,3 +3921,10 @@ ru Виртуализация
 es Virtualización
 pt Virtualização
 de Virtualisierung
+
+The test server is refusing right now.
+zh 测速服务器目前拒绝请求。
+ru Сервер теста сейчас отказывает.
+es El servidor de la prueba no acepta peticiones ahora.
+pt O servidor do teste está recusando agora.
+de Der Testserver lehnt gerade ab.

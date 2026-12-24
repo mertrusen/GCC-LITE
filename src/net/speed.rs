@@ -13,6 +13,9 @@ const LINES: usize = 6;
 /// faster than usual.
 const DOWN_MAX: u64 = 1_300_000_000;
 const UP_MAX: u64 = 700_000_000;
+/// Bytes of one request. The server refuses 100 MB and more.
+const DOWN_SIZE: u32 = 90_000_000;
+const UP_SIZE: u32 = 25_000_000;
 /// The connections speed up at first; that does not count, s.
 const WARM_UP: f32 = 2.0;
 /// Every speed is an average of this time, s
@@ -107,7 +110,7 @@ fn measure(stage: Stage, stop: &AtomicBool, set: &Report) -> Result<f32, NetErro
             };
             let run = || {
                 let client = Client::new(SERVER)?;
-                let mut size = if down { 100_000_000 } else { 25_000_000 };
+                let mut size = if down { DOWN_SIZE } else { UP_SIZE };
                 while go(0) {
                     let sent = if down {
                         client.download(&format!("/__down?bytes={size}"), go)
@@ -115,11 +118,7 @@ fn measure(stage: Stage, stop: &AtomicBool, set: &Report) -> Result<f32, NetErro
                         client.upload("/__up", size, go)
                     };
                     if let Err(e) = sent {
-                        // The server may refuse many large requests but still take small ones.
-                        if bytes.load(Ordering::Relaxed) == 0 || size < 2_000_000 {
-                            return Err(e);
-                        }
-                        size /= 4;
+                        size = smaller(size, e, bytes.load(Ordering::Relaxed) > 0).ok_or(e)?;
                         std::thread::sleep(Duration::from_millis(200));
                     }
                 }
@@ -166,6 +165,13 @@ fn measure(stage: Stage, stop: &AtomicBool, set: &Report) -> Result<f32, NetErro
     }
 }
 
+/// The size to go on with after an error. The server may refuse large requests, or
+/// many of them, but still take small ones.
+fn smaller(size: u32, e: NetError, worked: bool) -> Option<u32> {
+    let refused = matches!(e, NetError::Status(_));
+    ((refused || worked) && size >= 1_000_000).then_some(size / 4)
+}
+
 /// Mbit/s from a time on until the last sample
 fn rate(samples: &[(f32, u64)], from: f32) -> f32 {
     let (Some(last), Some(first)) = (samples.last(), samples.iter().find(|s| s.0 >= from)) else { return 0.0 };
@@ -207,6 +213,19 @@ mod tests {
         assert!(rate(&s, 0.0) < 90.0);
         assert!((rate(&s, 6.0) - 100.0).abs() < 0.5, "at least the last two");
         assert_eq!((rate(&[], 0.0), rate(&s[..1], 0.0)), (0.0, 0.0));
+    }
+
+    #[test]
+    fn a_refused_size_is_not_the_end() {
+        let refused = NetError::Status(403);
+        let mut sizes = vec![DOWN_SIZE];
+        while let Some(s) = smaller(sizes[sizes.len() - 1], refused, false) {
+            sizes.push(s);
+        }
+        assert_eq!(sizes, [90_000_000, 22_500_000, 5_625_000, 1_406_250, 351_562]);
+        // Without a connection a smaller size does not help.
+        assert_eq!(smaller(DOWN_SIZE, NetError::Offline(12007), false), None);
+        assert_eq!(smaller(DOWN_SIZE, NetError::Offline(12030), true), Some(DOWN_SIZE / 4));
     }
 
     #[test]

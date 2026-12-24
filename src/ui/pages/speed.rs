@@ -4,6 +4,7 @@ use super::super::gfx::{Font, Rect, lerp, rect};
 use super::super::kit::{Look, Ui, icon, id};
 use super::super::{Action, App};
 use crate::lang::{decimal, fill};
+use crate::net::http::NetError;
 use crate::net::speed::{Limit, Progress, Stage, Test, limit};
 use crate::t;
 
@@ -135,6 +136,11 @@ pub fn draw(app: &mut App, ui: &mut Ui, mut r: Rect) {
         None => app.wifi.link.as_ref().map_or(0, |l| l.mbps),
     };
     let (mark, say, warn) = match (&shown.error, shown.down.filter(|_| !running)) {
+        (Some(NetError::Status(_)), _) => (
+            icon::WARN,
+            t!("Test sunucusu şu an yanıt vermiyor.", "The test server is refusing right now.").to_owned(),
+            true,
+        ),
         (Some(_), _) => (
             icon::WARN,
             t!(
