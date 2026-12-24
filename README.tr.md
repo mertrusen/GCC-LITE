@@ -5,12 +5,18 @@
 <h1 align="center">GCC LITE</h1>
 
 <p align="center">
-  GIGABYTE anakartlar için fan, ışık, sıcaklık, disk, bellek, ağ ve güncelleme programı.<br>
-  1,5 MB'lık tek program, çekirdek sürücüsü yok.
+  GIGABYTE ve AORUS anakartlar için GIGABYTE Control Center'ın hafif alternatifi:<br>
+  fan, RGB ışık, sıcaklık, disk, bellek, ağ ve güncellemeler 1,5 MB'lık tek programda, çekirdek sürücüsü yok.
 </p>
 
 <p align="center">
-  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest"><b>İndir</b></a> · <a href="#gigabyte-control-center-ile-karşılaştırma">Karşılaştırma</a> · <a href="#hangi-kartlarda-çalışır">Hangi kartlarda çalışır</a> · <a href="README.md">English</a>
+  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest/download/GCC-LITE-Setup.exe"><img src="https://img.shields.io/badge/WINDOWS_%C4%B0%C3%87%C4%B0N_%C4%B0ND%C4%B0R-0f766e?style=for-the-badge" height="40" alt="Windows için indir"></a>
+  <br>
+  <sub>Ücretsiz, 64 bit Windows için. Kurmak istemezsen: <a href="https://github.com/mertrusen/GCC-LITE/releases/latest/download/GCC-LITE-Portable.exe">taşınabilir sürüm</a></sub>
+</p>
+
+<p align="center">
+  <a href="#neler-yapar">Neler yapar</a> · <a href="#gigabyte-control-center-ile-karşılaştırma">Karşılaştırma</a> · <a href="#hangi-kartlarda-çalışır">Hangi kartlarda çalışır</a> · <a href="README.md">English</a>
 </p>
 
 <p align="center"><img src="docs/tr/system-dark.png" alt="İşlemci, ekran kartı, bellek ve SSD'nin kullanımını ve sıcaklığını gösteren Sistem sayfası">

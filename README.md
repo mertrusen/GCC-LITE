@@ -5,8 +5,14 @@
 <h1 align="center">GCC LITE</h1>
 
 <p align="center">
-  Fans, lighting, temperatures, drives, memory, network and updates for GIGABYTE motherboards.<br>
-  One program of 1.5 MB, without a kernel driver.
+  A lightweight alternative to GIGABYTE Control Center for GIGABYTE and AORUS motherboards:<br>
+  fans, RGB lighting, temperatures, drives, memory, network and updates in 1.5 MB, without a kernel driver.
+</p>
+
+<p align="center">
+  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest/download/GCC-LITE-Setup.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0f766e?style=for-the-badge" height="40" alt="Download for Windows"></a>
+  <br>
+  <sub>Free, for 64-bit Windows. No installation wanted? Take the <a href="https://github.com/mertrusen/GCC-LITE/releases/latest/download/GCC-LITE-Portable.exe">portable version</a></sub>
 </p>
 
 <p align="center">
@@ -18,7 +24,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mertrusen/GCC-LITE/releases/latest"><b>Download</b></a> · <a href="#compared-with-gigabyte-control-center">Comparison</a> · <a href="#supported-boards">Supported boards</a> · <a href="README.tr.md">Türkçe</a>
+  <a href="#what-it-does">Features</a> · <a href="#compared-with-gigabyte-control-center">Comparison</a> · <a href="#supported-boards">Supported boards</a> · <a href="README.tr.md">Türkçe</a>
 </p>
 
 <p align="center">
