@@ -264,6 +264,23 @@ The files are built on GitHub's servers from the source in this repository. This
 gh attestation verify GCC-LITE-Setup.exe --repo mertrusen/GCC-LITE
 ```
 
+## Questions
+
+**Is there one program that replaces GIGABYTE Control Center for both fans and RGB?**
+That is what GCC LITE is for. It sets the fan curves and the lighting of GIGABYTE and AORUS desktop boards in one program, and it checks for new BIOS versions and drivers.
+
+**How is it different from OpenRGB and Fan Control?**
+OpenRGB controls the lights and Fan Control the fans of many brands. GCC LITE is only for GIGABYTE boards, but does both. If you also have lights on the memory, the graphics card or devices of other brands, OpenRGB is the better choice for those.
+
+**Do I need GIGABYTE Control Center or RGB Fusion for it?**
+No, it uses no part of them. If one of them stays installed, do not let both run at the same time, or they fight over the lights. The Checkup page finds this and can close GCC.
+
+**Does it work on GIGABYTE and AORUS laptops?**
+Not for fans and lights. It is made for desktop motherboards.
+
+**Is it free?**
+Yes, free and open source under the MIT license, without ads or an account.
+
 ## Safety
 
 - A fan curve always ends at 100%. The CPU fan cannot be set below 20%, a pump not below 60%, not even by editing the settings file.

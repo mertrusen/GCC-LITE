@@ -237,6 +237,23 @@ Dosyalar bu depodaki kaynaktan GitHub'ın sunucularında derlenir. İndirdiğin 
 gh attestation verify GCC-LITE-Setup.exe --repo mertrusen/GCC-LITE
 ```
 
+## Sorular
+
+**Hem fanlar hem RGB için GIGABYTE Control Center'ın yerini tutan tek bir program var mı?**
+GCC LITE bunun için yapıldı. GIGABYTE ve AORUS masaüstü anakartların fan eğrilerini ve ışıklarını tek programdan ayarlar, yeni BIOS ve sürücü çıkmış mı diye de bakar.
+
+**OpenRGB ve Fan Control'den farkı ne?**
+OpenRGB birçok markanın ışığını, Fan Control da birçok markanın fanını yönetir. GCC LITE yalnızca GIGABYTE anakartlar içindir ama ikisini birden yapar. Bellekte, ekran kartında ya da başka markaların cihazlarında da ışığın varsa onlar için OpenRGB daha uygundur.
+
+**GIGABYTE Control Center ya da RGB Fusion kurulu olmalı mı?**
+Hayır, onların hiçbir parçasını kullanmaz. Biri kurulu kalacaksa ikisini aynı anda çalıştırma, yoksa ışıklar karışır. Sorunlar sayfası bunu fark eder ve GCC'yi kapatabilir.
+
+**GIGABYTE ve AORUS dizüstü bilgisayarlarda çalışır mı?**
+Fan ve ışık için hayır. Masaüstü anakartlar için yapıldı.
+
+**Ücretsiz mi?**
+Evet, MIT lisanslı, ücretsiz ve açık kaynak. Reklam ve hesap yok.
+
 ## Güvenlik önlemleri
 
 - Fan eğrisi her zaman %100'de biter. İşlemci fanı %20'nin, pompa %60'ın altına indirilemez; ayar dosyasını elle değiştirmek de bunu aşmaz.
